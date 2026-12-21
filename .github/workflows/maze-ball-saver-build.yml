@@ -32,7 +32,7 @@ jobs:
             $raw=((Get-ChildItem '.maze-ball-bootstrap\part-*' | Sort-Object Name | ForEach-Object { (Get-Content $_.FullName -Raw).Trim() }) -join '')
             [IO.File]::WriteAllBytes('maze-ball-bootstrap.zip',[Convert]::FromBase64String($raw))
             $sha=(Get-FileHash 'maze-ball-bootstrap.zip' -Algorithm SHA256).Hash.ToLowerInvariant()
-            if ($sha -ne 'b1c07f4eef8443ef461af792fb4ba5c204fab9bd926526429059c95697655b7c') {
+            if ($sha -ne 'fe381cc140bf765a19b42d55ae71c762917db6a47498dd7295e75351a81d499d') {
               throw "Bootstrap SHA256 mismatch: $sha"
             }
             tar -xf maze-ball-bootstrap.zip
