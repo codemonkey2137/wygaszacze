@@ -3,9 +3,9 @@ on:
   workflow_dispatch:
   push:
     paths:
-      - 'PaintMixSaver/**'
-      - '.github/workflows/paintmix.yml'
-    tags: ['paintmix-v*']
+      - '**'
+      - '.github/workflows/build.yml'
+    tags: ['v*']
 permissions:
   contents: read
 jobs:
@@ -13,9 +13,6 @@ jobs:
     permissions:
       contents: write
     runs-on: windows-latest
-    defaults:
-      run:
-        working-directory: PaintMixSaver
     steps:
       - uses: actions/checkout@v4
       - name: Compile HLSL and native SCR; run WARP diagnostics
@@ -25,17 +22,17 @@ jobs:
         with:
           name: PaintMixSaver-Windows-x64
           path: |
-            PaintMixSaver/build/Release/PaintMixSaver.scr
-            PaintMixSaver/build/Release/SHA256SUMS.txt
-            PaintMixSaver/paint-selftest.txt
+            build/Release/PaintMixSaver.scr
+            build/Release/SHA256SUMS.txt
+            paint-selftest.txt
           if-no-files-found: error
       - name: Release tagged project
-        if: startsWith(github.ref, 'refs/tags/paintmix-v')
+        if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
           files: |
-            PaintMixSaver/build/Release/PaintMixSaver.scr
-            PaintMixSaver/build/Release/SHA256SUMS.txt
+            build/Release/PaintMixSaver.scr
+            build/Release/SHA256SUMS.txt
   cpu:
     runs-on: ubuntu-latest
     steps:
@@ -43,12 +40,12 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: pip install -r PaintMixSaver/reference/requirements.txt
-      - run: OPENBLAS_NUM_THREADS=1 python PaintMixSaver/reference/make_preview.py --n 192 --frames 280
+      - run: pip install -r reference/requirements.txt
+      - run: OPENBLAS_NUM_THREADS=1 python reference/make_preview.py --n 192 --frames 280
       - run: |
           python - <<'PY'
           import json
-          m=json.load(open('PaintMixSaver/docs/previews/measurements.json'))
+          m=json.load(open('docs/previews/measurements.json'))
           assert m['finite'] and m['minimum_mass']>=-1e-12 and m['cfl']<=.200001
           assert max(map(abs,m['relative_error']))<.0002
           r,g,b=m['mixed_blue_yellow_linear_rgb']; assert g>max(r,b)
@@ -57,4 +54,4 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: PaintMixSaver-CPU-preview
-          path: PaintMixSaver/docs/previews/
+          path: docs/previews/
