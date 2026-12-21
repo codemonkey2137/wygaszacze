@@ -9,6 +9,7 @@
 #include <random>
 #include <string>
 #include <vector>
+#include <utility>
 
 namespace materia {
 constexpr int W=192,H=108,N=W*H;
@@ -78,13 +79,13 @@ struct Solver{
   auto stroke=[&](V u,V v){V w=v-u;float n=std::max(dot(w,w),1e-6f);for(int y=0;y<H;y++)for(int x=0;x<W;x++){V z=V{float(x),float(y),0}-u;dist[id(x,y)]=std::min(dist[id(x,y)],norm(z-w*sat(dot(z,w)/n)));}int steps=std::max(1,int(std::sqrt(n)*1.5f));for(int j=0;j<=steps;j++)path.push_back(u+w*(float(j)/steps));};
   for(int j=0;j<6;j++){float x=11+j*28+(j>=2?4:0)+(j>=4?4:0);for(int z=0;z<7;z++)if(bits[q[j]]&(1<<z)){auto& r=seg[z];stroke({x+r[0],33.f+r[1],0},{x+r[2],33.f+r[3],0});}}
   for(int x:{64,124})for(int y:{46,62})stroke({float(x),float(y),0},{float(x),float(y),0});
-  for(int i=0;i<N;i++){m[i]=std::exp(-sq(dist[i])/15.f);if(mode==9&&m[i]>.8f&&i%19==0)b[i]=std::max(b[i],.8f);}
+  for(int i=0;i<N;i++){m[i]=std::exp(-sq(dist[i])/15.f);if(mode==9&&m[i]>.8f&&i%19==0){float seed=std::min(a[i],std::max(0.f,.25f-b[i]));a[i]-=seed;b[i]+=seed;}}
  }
  void walls(V& p,V& v,float r=2){if(p.x<r){p.x=r;v.x=std::abs(v.x)*.2f;}if(p.x>W-1-r){p.x=W-1-r;v.x=-std::abs(v.x)*.2f;}if(p.y<r){p.y=r;v.y=std::abs(v.y)*.2f;}if(p.y>H-1-r){p.y=H-1-r;v.y=-std::abs(v.y)*.2f;}}
  // Conservative face transfers: equal and opposite, bound by available phase.
  void transfer(float mobility,float step){
   b=a;
-  auto face=[&](int i,int j){float f=mobility*step*(mu[i]-mu[j]);if(mode==1)f*=1/(1+3*(heat[i]+heat[j]));float lim=f>0?std::min(a[i],1-a[j]):std::min(a[j],1-a[i]);f=std::clamp(f,-.24f*lim,.24f*lim);b[i]-=f;b[j]+=f;};
+  auto face=[&](int i,int j){float f=mobility*step*(mu[i]-mu[j]);if(mode==1)f*=1/(1+3*(heat[i]+heat[j]));float lim=std::max(0.f,f>0?std::min(a[i],1-a[j]):std::min(a[j],1-a[i]));f=std::clamp(f,-.24f*lim,.24f*lim);b[i]-=f;b[j]+=f;};
   for(int y=0;y<H;y++)for(int x=0;x<W;x++){int i=id(x,y);if(x+1<W)face(i,i+1);if(y+1<H)face(i,i+W);}a.swap(b);
  }
  void ferro(){
@@ -136,7 +137,7 @@ struct Solver{
    V q=p.p/h;int bx=int(q.x-.5f),by=int(q.y-.5f);auto wx=weights(q.x-bx),wy=weights(q.y-by);
    for(int j=0;j<3;j++)for(int i=0;i<3;i++){int x=bx+i,y=by+j;if(x<0||x>=W/2||y<0||y>=H/2)continue;int k=id(x,y);float w=wx[i]*wy[j];V r={x*h-p.p.x,y*h-p.p.y,0};gm[k]+=w;gv[k]+=(p.v+affine*r)*w;}
   }
-  for(int y=0;y<H/2;y++)for(int x=0;x<W/2;x++){int i=id(x,y);if(gm[i]<1e-8f)continue;V v=gv[i]/gm[i];V g=grad(m,x*2,y*2);float force=sand?-68.f:88.f;v+=(g*force+V{0,sand?24.f:7.f,0})*dt;v=v*std::exp(-dt*(sand?2.6f:1.1f));if(x<2&&v.x<0||x>W/2-3&&v.x>0)v.x=0;if(y<2&&v.y<0||y>H/2-3&&v.y>0)v.y=0;gv[i]=v*std::min(1.f,30/std::max(norm(v),1e-6f));}
+  for(int y=0;y<H/2;y++)for(int x=0;x<W/2;x++){int i=id(x,y);if(gm[i]<1e-8f)continue;V v=gv[i]/gm[i];V g=grad(m,x*2,y*2);float force=sand?-68.f:88.f;v+=(g*force+V{0,sand?24.f:7.f,0})*dt;v=v*std::exp(-dt*(sand?2.6f:1.1f));if((x<2&&v.x<0)||(x>W/2-3&&v.x>0))v.x=0;if((y<2&&v.y<0)||(y>H/2-3&&v.y>0))v.y=0;gv[i]=v*std::min(1.f,30/std::max(norm(v),1e-6f));}
   std::fill(a.begin(),a.end(),0);
   for(auto& p:grains){V q=p.p/h;int bx=int(q.x-.5f),by=int(q.y-.5f);auto wx=weights(q.x-bx),wy=weights(q.y-by);V v{};M C{0,0,0,0};for(int j=0;j<3;j++)for(int i=0;i<3;i++){int x=bx+i,y=by+j;if(x<0||x>=W/2||y<0||y>=H/2)continue;float w=wx[i]*wy[j];V u=gv[id(x,y)],r={x*h-p.p.x,y*h-p.p.y,0};v+=u*w;C=C+outer(u,r)*(w*4*ds);}
    p.C=C;p.v=v;p.p+=v*dt;walls(p.p,p.v,3);int x=int(p.p.x),y=int(p.p.y);for(int j=-2;j<=2;j++)for(int i=-2;i<=2;i++)a[id(x+i,y+j)]+=.28f*std::exp(-(i*i+j*j)/3.f);
@@ -161,11 +162,11 @@ struct Solver{
  }
  void crystals(){
   // Hexagonal vapor diffusion, attachment at supersaturation, latent release to vapor.
-  b.swap(c);b=c; // old solid remains in c; b is next solid
+  c=b; // snapshot of old solid; b is next solid
   d=a;
   auto edge=[&](int i,int j){float q=.42f*dt*(a[i]-a[j]);d[i]-=q;d[j]+=q;};
   for(int y=0;y<H;y++)for(int x=0;x<W;x++){int i=id(x,y);if(x+1<W)edge(i,i+1);if(y+1<H){edge(i,i+W);int xx=x+(y%2?1:-1);if(xx>=0&&xx<W)edge(i,id(xx,y+1));}}
-  for(int y=1;y<H-1;y++)for(int x=1;x<W-1;x++){int i=id(x,y);float solid=c[i],s=c[id(x-1,y)]+c[id(x+1,y)]+c[id(x,y-1)]+c[id(x,y+1)]+c[id(x+(y%2?1:-1),y-1)]+c[id(x+(y%2?1:-1),y+1)];float attach=std::min(d[i],dt*2.6f*std::max(0.f,d[i]-.19f)*sat(s));if(m[i]>.85f)attach+=std::min(d[i]-attach,dt*.5f*(1-solid));float melt=dt*.14f*(1-m[i])*solid;attach=std::min(attach,1-solid);b[i]=sat(solid+attach-melt);d[i]+=melt-attach;if(x<3||x>W-4||y<3||y>H-4)d[i]+=dt*.12f*(.47f-d[i]);}
+  for(int y=1;y<H-1;y++)for(int x=1;x<W-1;x++){int i=id(x,y);float solid=c[i],s=c[id(x-1,y)]+c[id(x+1,y)]+c[id(x,y-1)]+c[id(x,y+1)]+c[id(x+(y%2?1:-1),y-1)]+c[id(x+(y%2?1:-1),y+1)];float attach=std::min(d[i],dt*2.6f*std::max(0.f,d[i]-.19f)*sat(s));if(m[i]>.85f)attach+=std::min(d[i]-attach,dt*.5f*(1-solid));float melt=dt*.14f*(1-m[i])*solid;attach=std::clamp(attach,0.f,std::max(0.f,std::min(d[i],1-solid)));b[i]=sat(solid+attach-melt);d[i]+=melt-attach;if(x<3||x>W-4||y<3||y>H-4)d[i]+=dt*.12f*(.47f-d[i]);}
   a.swap(d);
  }
  void discharge(){
