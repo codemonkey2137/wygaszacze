@@ -106,7 +106,7 @@ struct Solver{
   bool glass=mode==5;
   if(!path.empty()&&ticks%3==0){V p=path[pen++%path.size()];p.z=glass?9.f:6.f;bool link=!nodes.empty()&&norm(nodes.back().p-p)<18;nodes.push_back({p,p,1,0,link});}
   if(nodes.size()>1800){nodes.erase(nodes.begin(),nodes.begin()+1);nodes.front().link=false;}
-  for(auto& n:nodes){V vel=n.p-n.old;n.old=n.p;n.age+=dt;n.T=std::max(.08f,n.T-dt*(glass?.35f:.06f)*std::pow(n.T,4));float eta=std::exp((glass?2.8f:1.6f)*(1/std::max(n.T,.25f)-1));n.p+=vel*std::exp(-std::min(eta,90.f)*dt*.6f)+V{0,0,-45*dt*dt};if(n.p.z<.3f){n.p.z=.3f;n.p.x+=(n.old.x-n.p.x)*.14f;n.p.y+=(n.old.y-n.p.y)*.14f;}V v{};walls(n.p,v);}
+  for(auto& n:nodes){V vel=n.p-n.old;n.old=n.p;n.age+=dt;n.T=std::max(.08f,n.T-dt*(glass?.35f:.06f)*std::pow(n.T,4.f));float eta=std::exp((glass?2.8f:1.6f)*(1/std::max(n.T,.25f)-1));n.p+=vel*std::exp(-std::min(eta,90.f)*dt*.6f)+V{0,0,-45*dt*dt};if(n.p.z<.3f){n.p.z=.3f;n.p.x+=(n.old.x-n.p.x)*.14f;n.p.y+=(n.old.y-n.p.y)*.14f;}V v{};walls(n.p,v);}
   for(int it=0;it<5;it++)for(size_t j=1;j<nodes.size();j++){
    Node& n=nodes[j];Node& p=nodes[j-1];if(!n.link)continue;V r=n.p-p.p;float len=norm(r),rest=1.1f;if(len>6.0f&&n.age>.15f){n.link=false;continue;}
    float compliance=(glass?.00003f:.00012f)*std::max(.1f,n.T);V corr=unit(r)*((len-rest)/(2+compliance/(dt*dt)));n.p-=corr;p.p+=corr;n.p.z=std::max(.3f,n.p.z);p.p.z=std::max(.3f,p.p.z);
@@ -157,7 +157,7 @@ struct Solver{
  }
  void lava(){
   // Heat diffusion, Stefan-like reduced phase fraction and thermal tensile failure.
-  for(int y=0;y<H;y++)for(int x=0;x<W;x++){int i=id(x,y);float T=heat[i],cr=a[i],stress=b[i];d[i]=sat(T+dt*(.65f*lap(heat,x,y)+.52f*m[i]-.13f*std::pow(T,4)-.025f*T));float eq=sat((.6f-d[i])/.3f);e[i]=sat(cr+dt*.75f*(eq-cr));c[i]=std::max(0.f,stress+dt*(7*cr*std::abs(T-d[i])/dt+.16f*norm(grad(heat,x,y))-.3f*stress));if(c[i]>.8f&&cr>.3f){e[i]*=.30f;c[i]*=.15f;}}
+  for(int y=0;y<H;y++)for(int x=0;x<W;x++){int i=id(x,y);float T=heat[i],cr=a[i],stress=b[i];d[i]=sat(T+dt*(.65f*lap(heat,x,y)+.52f*m[i]-.13f*std::pow(T,4.f)-.025f*T));float eq=sat((.6f-d[i])/.3f);e[i]=sat(cr+dt*.75f*(eq-cr));c[i]=std::max(0.f,stress+dt*(7*cr*std::abs(T-d[i])/dt+.16f*norm(grad(heat,x,y))-.3f*stress));if(c[i]>.8f&&cr>.3f){e[i]*=.30f;c[i]*=.15f;}}
   heat.swap(d);a.swap(e);b.swap(c);
  }
  void crystals(){
@@ -192,7 +192,7 @@ struct Solver{
  }
  void step(){++ticks;t+=dt;switch(mode){case 0:ferro();break;case 1:metal();break;case 2:case 5:rope();break;case 3:case 4:materialPoints();break;case 6:foam();break;case 7:oobleck();break;case 8:lava();break;case 9:crystals();break;case 10:discharge();break;case 11:cloth();break;}}
  static uint32_t color(V q){auto c=[](float v){return uint32_t(255*std::sqrt(sat(v/(1+std::max(0.f,v))))+.5f);};return (c(q.x)<<16)|(c(q.y)<<8)|c(q.z);}
- V light(V n)const{float diff=std::max(0.f,dot(n,unit({-.45f,-.55f,1})));float spec=std::pow(std::max(0.f,dot(n,unit({-.25f,-.32f,1}))),25);return {diff,spec,std::pow(1-std::max(n.z,0.f),4)};}
+ V light(V n)const{float diff=std::max(0.f,dot(n,unit({-.45f,-.55f,1})));float spec=std::pow(std::max(0.f,dot(n,unit({-.25f,-.32f,1}))),25);return {diff,spec,std::pow(1-std::max(n.z,0.f),4.f)};}
  void tri(V p,V q,V r,V uv0,V uv1,V uv2){
   float det=(q.x-p.x)*(r.y-p.y)-(q.y-p.y)*(r.x-p.x);if(std::abs(det)<1e-5f)return;V n=unit(cross(q-p,r-p));if(n.z<0)n=n*-1;V l=light(n);
   int x0=std::clamp(int(std::floor(std::min({p.x,q.x,r.x}))),0,W-1),x1=std::clamp(int(std::ceil(std::max({p.x,q.x,r.x}))),0,W-1),y0=std::clamp(int(std::floor(std::min({p.y,q.y,r.y}))),0,H-1),y1=std::clamp(int(std::ceil(std::max({p.y,q.y,r.y}))),0,H-1);
@@ -209,11 +209,11 @@ struct Solver{
     case 2:q+=V{1.3f,.39f,.025f}*(coverage*(.2f+l.x))+V{1.8f,1.2f,.45f}*(coverage*(l.y+.13f*fres));break;
     case 3:q+=V{.49f,.31f,.18f}*(coverage*(.18f+l.x))+V{.2f,.10f,.04f}*(coverage*std::min(1.f,norm(g)));break;
     case 4:q+=V{.10f,.85f,.60f}*(coverage*(.2f+l.x))+V{1.1f,1.3f,1.f}*(coverage*(l.y+.3f*fres));break;
-    case 5:q+=V{.19f,.45f,.65f}*(coverage*(.18f+l.x))+V{2.1f,.57f,.10f}*(coverage*std::pow(heat[i],3))+V{.9f,1.3f,1.5f}*(coverage*(l.y+.4f*fres));break;
+    case 5:q+=V{.19f,.45f,.65f}*(coverage*(.18f+l.x))+V{2.1f,.57f,.10f}*(coverage*std::pow(heat[i],3.f))+V{.9f,1.3f,1.5f}*(coverage*(l.y+.4f*fres));break;
     case 7:{float z=sat(.5f+h);q+=V{.56f,.64f,.75f}*(z*(.25f+l.x))+V{.85f,.9f,1.f}*(z*l.y);break;}
-    case 8:{float T=heat[i];q+=V{.065f,.050f,.045f}*(h*(.2f+l.x))+V{3.5f*sq(T),.85f*std::pow(T,3),.12f*std::pow(T,5)}*((1-h)*1.4f);break;}
+    case 8:{float T=heat[i];q+=V{.065f,.050f,.045f}*(h*(.2f+l.x))+V{3.5f*sq(T),.85f*std::pow(T,3.f),.12f*std::pow(T,5.f)}*((1-h)*1.4f);break;}
     case 9:q+=V{.16f,.45f,.8f}*(coverage*(.35f+l.x))+V{1.4f,1.7f,2.1f}*(coverage*(l.y+.15f));break;
-    case 10:{float glow=0;for(int j=-2;j<=2;j++)for(int k=-2;k<=2;k++)glow+=field[id(x+j,y+k)]*std::exp(-(j*j+k*k)/4.f);q+=V{.09f,.16f,.55f}*(glow*.23f)+V{1.4f,1.8f,2.9f}*std::pow(h,5);break;}
+    case 10:{float glow=0;for(int j=-2;j<=2;j++)for(int k=-2;k<=2;k++)glow+=field[id(x+j,y+k)]*std::exp(-(j*j+k*k)/4.f);q+=V{.09f,.16f,.55f}*(glow*.23f)+V{1.4f,1.8f,2.9f}*std::pow(h,5.f);break;}
    }
    float vignette=1-.28f*sat(sq((x-W*.5f)/(W*.5f))+sq((y-H*.5f)/(H*.5f)));pixels[i]=color(q*vignette);
   }return pixels;
