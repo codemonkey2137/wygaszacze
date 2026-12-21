@@ -1,0 +1,125 @@
+name: Build MateriumClock SCR
+
+on:
+  push:
+    branches: [main]
+    tags: ['materium-v*']
+    paths:
+      - '.materium-bootstrap/**'
+      - 'MateriumClock/**'
+      - 'catalog.json'
+      - '.github/workflows/materiumclock-build.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'MateriumClock/**'
+      - '.github/workflows/materiumclock-build.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Detect and unpack bootstrap
+        id: bootstrap
+        shell: pwsh
+        run: |
+          if (Test-Path '.materium-bootstrap') {
+            'present=true' >> $env:GITHUB_OUTPUT
+            $raw=((Get-ChildItem '.materium-bootstrap\part-*' | Sort-Object Name | ForEach-Object { Get-Content $_.FullName -Raw }) -join '').Trim()
+            [IO.File]::WriteAllBytes('MateriumClock-bootstrap.zip',[Convert]::FromBase64String($raw))
+            Expand-Archive -Path 'MateriumClock-bootstrap.zip' -DestinationPath '.' -Force
+            Remove-Item 'MateriumClock-bootstrap.zip'
+          } else {
+            'present=false' >> $env:GITHUB_OUTPUT
+          }
+
+      - name: Python 3.12 + pip cache
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: MateriumClock/reference/requirements.txt
+
+      - name: Install preview dependencies
+        run: python -m pip install -r MateriumClock/reference/requirements.txt
+
+      - name: Generate genuine CPU previews
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force MateriumClock\out | Out-Null
+          python MateriumClock/reference/make_preview.py *>&1 | Tee-Object -FilePath MateriumClock\out\reference.log
+
+      - name: Configure CMake
+        shell: pwsh
+        working-directory: MateriumClock
+        run: cmake -S . -B build -A x64 *>&1 | Tee-Object -FilePath out\cmake-configure.log
+
+      - name: Build Release
+        shell: pwsh
+        working-directory: MateriumClock
+        run: cmake --build build --config Release --parallel *>&1 | Tee-Object -FilePath out\build.log
+
+      - name: Package SCR and checksum
+        shell: pwsh
+        working-directory: MateriumClock
+        run: |
+          Copy-Item build\Release\MateriumClock.exe out\MateriumClock.scr
+          $h=(Get-FileHash out\MateriumClock.scr -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$h  MateriumClock.scr" | Set-Content -Encoding ascii out\SHA256SUMS.txt
+          Get-Content out\SHA256SUMS.txt
+
+      - name: Commit unpacked source and generated previews
+        if: steps.bootstrap.outputs.present == 'true' && github.ref == 'refs/heads/main'
+        shell: pwsh
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add MateriumClock catalog.json
+          git rm -r .materium-bootstrap
+          git commit -m 'Add MateriumClock 1.0.0 source and CPU previews [skip ci]'
+          git pull --rebase origin main
+          git push origin HEAD:main
+          if (-not (git tag -l 'materium-v1.0.0')) {
+            git tag -a materium-v1.0.0 -m 'MateriumClock 1.0.0'
+            git push origin materium-v1.0.0
+          }
+
+      - name: Upload build and logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: MateriumClock-win64-${{ github.run_number }}
+          path: |
+            MateriumClock/out/MateriumClock.scr
+            MateriumClock/out/SHA256SUMS.txt
+            MateriumClock/out/*.log
+          if-no-files-found: warn
+
+      - name: Publish initial release
+        if: steps.bootstrap.outputs.present == 'true' && github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: materium-v1.0.0
+          files: |
+            MateriumClock/out/MateriumClock.scr
+            MateriumClock/out/SHA256SUMS.txt
+          generate_release_notes: true
+
+      - name: Publish tagged release
+        if: startsWith(github.ref, 'refs/tags/materium-v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            MateriumClock/out/MateriumClock.scr
+            MateriumClock/out/SHA256SUMS.txt
+          generate_release_notes: true
