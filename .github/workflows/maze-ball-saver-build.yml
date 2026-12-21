@@ -137,6 +137,17 @@ jobs:
             MazeBallSaver/out/SHA256SUMS.txt
             MazeBallSaver/docs/previews/maze-ball.gif
 
+      - name: Publish verified release from main
+        if: github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: maze-ball-v1.0.0
+          files: |
+            MazeBallSaver/out/MazeBallSaver.scr
+            MazeBallSaver/out/SHA256SUMS.txt
+          generate_release_notes: true
+          make_latest: true
+
       - name: Publish tagged release
         if: startsWith(github.ref, 'refs/tags/maze-ball-v')
         uses: softprops/action-gh-release@v2
