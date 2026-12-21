@@ -1,0 +1,136 @@
+name: Build MazeBallSaver SCR
+
+on:
+  push:
+    branches: [main]
+    tags: ['maze-ball-v*']
+    paths:
+      - '.maze-ball-bootstrap/**'
+      - 'MazeBallSaver/**'
+      - '.github/workflows/maze-ball-saver-build.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Restore verified bootstrap
+        id: bootstrap
+        shell: pwsh
+        run: |
+          if (Test-Path '.maze-ball-bootstrap\part-00') {
+            'present=true' >> $env:GITHUB_OUTPUT
+            $raw=((Get-ChildItem '.maze-ball-bootstrap\part-*' | Sort-Object Name | ForEach-Object { (Get-Content $_.FullName -Raw).Trim() }) -join '')
+            [IO.File]::WriteAllBytes('maze-ball-bootstrap.zip',[Convert]::FromBase64String($raw))
+            $sha=(Get-FileHash 'maze-ball-bootstrap.zip' -Algorithm SHA256).Hash.ToLowerInvariant()
+            if ($sha -ne 'b1c07f4eef8443ef461af792fb4ba5c204fab9bd926526429059c95697655b7c') {
+              throw "Bootstrap SHA256 mismatch: $sha"
+            }
+            tar -xf maze-ball-bootstrap.zip
+            Remove-Item maze-ball-bootstrap.zip
+          } else {
+            'present=false' >> $env:GITHUB_OUTPUT
+          }
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: MazeBallSaver/reference/requirements.txt
+
+      - name: Generate genuine 50 fps CPU reference preview
+        shell: pwsh
+        run: |
+          python -m pip install -r MazeBallSaver/reference/requirements.txt
+          python MazeBallSaver/reference/make_preview.py
+          $gif='MazeBallSaver/docs/previews/maze-ball.gif'
+          if (!(Test-Path $gif)) { throw 'Reference GIF missing' }
+          $size=(Get-Item $gif).Length
+          if ($size -ge 10MB) { throw "Reference GIF too large: $size bytes" }
+          Write-Host "Reference GIF: $size bytes"
+
+      - name: Configure CMake
+        shell: pwsh
+        run: cmake -S MazeBallSaver -B MazeBallSaver/build -A x64
+
+      - name: Build Release
+        shell: pwsh
+        run: cmake --build MazeBallSaver/build --config Release --parallel
+
+      - name: Validate HLSL Shader Model 5
+        shell: pwsh
+        run: |
+          $fxc=(Get-ChildItem 'C:\Program Files (x86)\Windows Kits\10\bin\*\x64\fxc.exe' | Sort-Object FullName -Descending | Select-Object -First 1).FullName
+          if (!$fxc) { throw 'fxc.exe not found' }
+          & $fxc /nologo /T vs_5_0 /E VSMain /Fo scene-vs.cso MazeBallSaver\shaders\scene.hlsl
+          if ($LASTEXITCODE -ne 0) { throw 'scene VS failed' }
+          & $fxc /nologo /T ps_5_0 /E PSMain /Fo scene-ps.cso MazeBallSaver\shaders\scene.hlsl
+          if ($LASTEXITCODE -ne 0) { throw 'scene PS failed' }
+          & $fxc /nologo /T vs_5_0 /E VSShadow /Fo shadow-vs.cso MazeBallSaver\shaders\scene.hlsl
+          if ($LASTEXITCODE -ne 0) { throw 'shadow VS failed' }
+          & $fxc /nologo /T vs_5_0 /E VSMain /Fo post-vs.cso MazeBallSaver\shaders\post.hlsl
+          if ($LASTEXITCODE -ne 0) { throw 'post VS failed' }
+          & $fxc /nologo /T ps_5_0 /E PSMain /Fo post-ps.cso MazeBallSaver\shaders\post.hlsl
+          if ($LASTEXITCODE -ne 0) { throw 'post PS failed' }
+          & $fxc /nologo /T cs_5_0 /E CSMain /Fo trail-cs.cso MazeBallSaver\shaders\trail.hlsl
+          if ($LASTEXITCODE -ne 0) { throw 'trail CS failed' }
+
+      - name: Native physics self-test
+        shell: pwsh
+        run: |
+          & .\MazeBallSaver\build\Release\MazeBallSaver.exe /test
+          if ($LASTEXITCODE -ne 0) { throw "Native self-test failed: $LASTEXITCODE" }
+
+      - name: Package SCR and checksum
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force MazeBallSaver\out | Out-Null
+          Copy-Item MazeBallSaver\build\Release\MazeBallSaver.exe MazeBallSaver\out\MazeBallSaver.scr -Force
+          $h=(Get-FileHash MazeBallSaver\out\MazeBallSaver.scr -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$h  MazeBallSaver.scr" | Set-Content -Encoding ascii MazeBallSaver\out\SHA256SUMS.txt
+          Get-Content MazeBallSaver\out\SHA256SUMS.txt
+
+      - name: Commit verified project and create release tag
+        if: steps.bootstrap.outputs.present == 'true' && github.ref == 'refs/heads/main'
+        shell: pwsh
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git rm -r .maze-ball-bootstrap
+          git add MazeBallSaver
+          git commit -m 'Add MazeBallSaver 1.0.0 verified source and 50fps CPU preview [skip ci]'
+          git pull --rebase origin main
+          git push origin HEAD:main
+          if (-not (git ls-remote --tags origin refs/tags/maze-ball-v1.0.0)) {
+            git tag -a maze-ball-v1.0.0 -m 'MazeBallSaver 1.0.0'
+            git push origin maze-ball-v1.0.0
+          }
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: MazeBallSaver-win64-${{ github.run_number }}
+          path: |
+            MazeBallSaver/out/MazeBallSaver.scr
+            MazeBallSaver/out/SHA256SUMS.txt
+            MazeBallSaver/docs/previews/maze-ball.gif
+
+      - name: Publish tagged release
+        if: startsWith(github.ref, 'refs/tags/maze-ball-v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            MazeBallSaver/out/MazeBallSaver.scr
+            MazeBallSaver/out/SHA256SUMS.txt
+          generate_release_notes: true
+          make_latest: true
