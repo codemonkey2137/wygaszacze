@@ -1,2 +1,4 @@
 #pragma once
-inline constexpr char LiquidShader[] = R"LIQUIDHLSL(@SHADER_SOURCE@)LIQUIDHLSL";
+inline constexpr unsigned char LiquidShader[] = {
+@SHADER_BYTES@0
+};

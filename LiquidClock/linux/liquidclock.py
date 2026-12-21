@@ -56,7 +56,8 @@ class Screen:
             self.mask |= X.KeyPressMask|X.ButtonPressMask|X.PointerMotionMask
             w,h = (800,600) if windowed else (self.s.width_in_pixels,self.s.height_in_pixels)
             self.win = self.s.root.create_window(0,0,w,h,0,self.s.root_depth,X.InputOutput,X.CopyFromParent,background_pixel=self.s.black_pixel,event_mask=self.mask,override_redirect=not windowed)
-            self.win.set_wm_name('LiquidClock — Optical Emulsion')
+            self.win.set_wm_name('LiquidClock - Optical Emulsion')
+            self.win.change_property(self.d.intern_atom('_NET_WM_NAME'), self.d.intern_atom('UTF8_STRING'), 8, 'LiquidClock — Optical Emulsion'.encode('utf-8'))
             if not windowed:
                 pix = self.win.create_pixmap(1,1,1)
                 gc = pix.create_gc(foreground=0); pix.fill_rectangle(gc,0,0,1,1); gc.free()
@@ -135,6 +136,9 @@ def main():
             start=time.monotonic(); sim.step(label()); screen.paint(lc.render(sim.c,sim.t,args.resolution)); count+=1
             if args.frames and count>=args.frames: break
             time.sleep(max(0.,1/args.fps-(time.monotonic()-start)))
-        if args.frames: print(f'PASS: {count} frames, finite={np.isfinite(sim.c).all()}')
+        if args.frames:
+            if count != args.frames or not np.isfinite(sim.c).all():
+                raise RuntimeError(f'Frame test incomplete: {count}/{args.frames}')
+            print(f'PASS: {count} frames, finite=True')
     finally: screen.close()
 if __name__=='__main__': main()

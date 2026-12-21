@@ -2,8 +2,9 @@ name: Build and validate Windows screensaver
 on:
   workflow_dispatch:
   push:
-    paths-ignore:
-      - '**.md'
+    paths:
+      - 'LiquidClock/**'
+      - '.github/workflows/windows-build.yml'
 jobs:
   native:
     runs-on: windows-2022

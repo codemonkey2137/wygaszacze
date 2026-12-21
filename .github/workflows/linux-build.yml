@@ -1,5 +1,10 @@
 name: Validate and package Linux screensaver
-on: [push, workflow_dispatch]
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'LiquidClock/**'
+      - '.github/workflows/linux-build.yml'
 jobs:
   linux:
     runs-on: ubuntu-24.04
