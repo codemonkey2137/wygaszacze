@@ -140,6 +140,16 @@ jobs:
             MateriumClock/out/*.log
           if-no-files-found: warn
 
+      - name: Publish verified MateriumClock 1.0.1
+        if: github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, '[release-materium-v1.0.1]')
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: materium-v1.0.1
+          files: |
+            MateriumClock/out/MateriumClock.scr
+            MateriumClock/out/SHA256SUMS.txt
+          generate_release_notes: true
+
       - name: Publish initial release
         if: steps.bootstrap.outputs.present == 'true' && github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
