@@ -37,6 +37,11 @@ jobs:
             }
             tar -xf maze-ball-bootstrap.zip
             Remove-Item maze-ball-bootstrap.zip
+            $src='MazeBallSaver/src/main.cpp'
+            $cpp=Get-Content $src -Raw
+            $cpp=$cpp.Replace('std::max(640,windows.empty()?1920:(windows[0]->rect.right-windows[0]->rect.left))','std::max<LONG>(640L,windows.empty()?1920L:(windows[0]->rect.right-windows[0]->rect.left))')
+            $cpp=$cpp.Replace('std::max(1,r.right),std::max(1,r.bottom)','std::max<LONG>(1L,r.right),std::max<LONG>(1L,r.bottom)')
+            Set-Content -Path $src -Value $cpp -Encoding utf8NoBOM
           } else {
             'present=false' >> $env:GITHUB_OUTPUT
           }
