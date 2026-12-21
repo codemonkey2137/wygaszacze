@@ -7,7 +7,7 @@ endif()
 
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
 
-file(GLOB FXC_CANDIDATES "$ENV{ProgramFiles(x86)}/Windows Kits/10/bin/*/x64/fxc.exe")
+file(GLOB FXC_CANDIDATES "C:/Program Files (x86)/Windows Kits/10/bin/*/x64/fxc.exe")
 if(FXC_CANDIDATES)
   list(SORT FXC_CANDIDATES COMPARE NATURAL ORDER DESCENDING)
   list(GET FXC_CANDIDATES 0 FXC_EXECUTABLE)
