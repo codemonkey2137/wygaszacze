@@ -2,6 +2,20 @@
 
 Eksperymentalne wygaszacze Windows (.scr) oraz ich niezależne podglądy przeglądarkowe. Repozytorium pozostaje prywatne.
 
+
+## Zestawienie wygaszaczy
+
+| Nazwa | Miniatura / podgląd | Bezpośrednie pobranie |
+|---|---|---|
+| MateriumClock 1.0.2 | <img src="MateriumClock/docs/previews/ferrofluid.gif" width="160" alt="MateriumClock CPU preview"> | [MateriumClock.scr](https://github.com/codemonkey2137/wygaszacze/releases/latest/download/MateriumClock.scr) |
+| Ignis Horologium 0.3 | podgląd: `ignis/preview.html` | [IgnisHorologium.scr](https://github.com/codemonkey2137/wygaszacze/releases/download/ignis-v0.3-310ff8df/IgnisHorologium.scr) |
+| Cosmic Lava 0.1 | <img src="CosmicLava/preview/cosmic_lava.gif" width="160" alt="Cosmic Lava CPU preview"> | [CosmicLava.scr](https://github.com/codemonkey2137/wygaszacze/releases/download/cosmic-lava-v0.1/CosmicLava.scr) |
+| Chronolej XIX | podgląd: `Chronolej/index.html` | brak zweryfikowanego assetu SCR w Releases |
+| LiquidClock 1.5 | podgląd: `LiquidClock/web/index.html` | brak stałego, zweryfikowanego assetu SCR w Releases |
+| MateriaLab | dokumentacja: `MateriaLab/README.md` | brak zweryfikowanego assetu SCR w Releases |
+
+GIF-y oznaczone jako podgląd CPU nie są nagraniami plików `.scr`; pochodzą z referencji numerycznych danego projektu.
+
 ## Ignis Horologium 0.3
 
 [**Pobierz IgnisHorologium.scr (Windows x64)**](https://github.com/codemonkey2137/wygaszacze/releases/download/ignis-v0.3-310ff8df/IgnisHorologium.scr)
