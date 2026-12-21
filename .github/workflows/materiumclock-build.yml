@@ -117,6 +117,18 @@ jobs:
             git push origin materium-v1.0.0
           }
 
+      - name: Tag verified MateriumClock 1.0.1
+        if: github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, '[release-materium-v1.0.1]')
+        shell: pwsh
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git fetch --tags
+          if (-not (git tag -l 'materium-v1.0.1')) {
+            git tag -a materium-v1.0.1 -m 'MateriumClock 1.0.1'
+            git push origin materium-v1.0.1
+          }
+
       - name: Upload build and logs
         if: always()
         uses: actions/upload-artifact@v4
