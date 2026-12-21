@@ -49,14 +49,16 @@ jobs:
           $fxc=Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\x64\fxc.exe" -ErrorAction SilentlyContinue | Sort-Object FullName -Descending | Select-Object -First 1
           if (-not $fxc) { throw 'fxc.exe from Windows SDK not found' }
           New-Item -ItemType Directory -Force out\shader-check | Out-Null
-          & $fxc.FullName /nologo /O1 /T cs_5_0 /E InitCS /Fo out\shader-check\init.cso shaders\sim.hlsl
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          & $fxc.FullName /nologo /O1 /T cs_5_0 /E SimCS /Fo out\shader-check\sim.cso shaders\sim.hlsl
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          & $fxc.FullName /nologo /O1 /T vs_5_0 /E VSMain /Fo out\shader-check\vs.cso shaders\render.hlsl
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          & $fxc.FullName /nologo /O1 /T ps_5_0 /E PSMain /Fo out\shader-check\ps.cso shaders\render.hlsl
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          function Invoke-Fxc([string]$name,[string[]]$argv) {
+            Write-Host "Compiling $name"
+            $proc=Start-Process -FilePath $fxc.FullName -ArgumentList $argv -NoNewWindow -PassThru
+            if (-not $proc.WaitForExit(45000)) { try { $proc.Kill() } catch {}; throw "fxc timeout: $name" }
+            if ($proc.ExitCode -ne 0) { throw "fxc failed ($($proc.ExitCode)): $name" }
+          }
+          Invoke-Fxc 'InitCS' @('/nologo','/Od','/T','cs_5_0','/E','InitCS','/Fo','out\shader-check\init.cso','shaders\sim.hlsl')
+          Invoke-Fxc 'SimCS'  @('/nologo','/Od','/T','cs_5_0','/E','SimCS','/Fo','out\shader-check\sim.cso','shaders\sim.hlsl')
+          Invoke-Fxc 'VSMain' @('/nologo','/Od','/T','vs_5_0','/E','VSMain','/Fo','out\shader-check\vs.cso','shaders\render.hlsl')
+          Invoke-Fxc 'PSMain' @('/nologo','/Od','/T','ps_5_0','/E','PSMain','/Fo','out\shader-check\ps.cso','shaders\render.hlsl')
 
       - name: Package SCR and SHA256
         shell: pwsh
