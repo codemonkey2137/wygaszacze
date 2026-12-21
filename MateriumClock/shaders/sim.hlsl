@@ -72,20 +72,19 @@ float Hash21(float2 p)
     return frac(p.x * p.y);
 }
 
-bool SegOn(uint d, uint s)
+uint DigitBits(uint d)
 {
-    // segment order: top, upper-right, lower-right, bottom, lower-left, upper-left, middle
-    if (d == 0) return s != 6;
-    if (d == 1) return s == 1 || s == 2;
-    if (d == 2) return s == 0 || s == 1 || s == 6 || s == 4 || s == 3;
-    if (d == 3) return s == 0 || s == 1 || s == 2 || s == 3 || s == 6;
-    if (d == 4) return s == 5 || s == 6 || s == 1 || s == 2;
-    if (d == 5) return s == 0 || s == 5 || s == 6 || s == 2 || s == 3;
-    if (d == 6) return s == 0 || s == 5 || s == 6 || s == 4 || s == 2 || s == 3;
-    if (d == 7) return s == 0 || s == 1 || s == 2;
-    if (d == 8) return true;
-    if (d == 9) return s == 0 || s == 1 || s == 2 || s == 3 || s == 5 || s == 6;
-    return false;
+    if (d == 0) return 63u;
+    if (d == 1) return 6u;
+    if (d == 2) return 91u;
+    if (d == 3) return 79u;
+    if (d == 4) return 102u;
+    if (d == 5) return 109u;
+    if (d == 6) return 125u;
+    if (d == 7) return 7u;
+    if (d == 8) return 127u;
+    if (d == 9) return 111u;
+    return 0u;
 }
 
 float BoxMask(float2 p, float2 c, float2 h, float feather)
@@ -104,13 +103,14 @@ float DigitMask(float2 uv, float cx, uint digit)
     const float fx = 0.026;
     const float f = 0.005;
     float m = 0.0;
-    if (SegOn(digit,0)) m = max(m, BoxMask(p,float2(0,-fy),float2(w,h),f));
-    if (SegOn(digit,6)) m = max(m, BoxMask(p,float2(0,0),float2(w,h),f));
-    if (SegOn(digit,3)) m = max(m, BoxMask(p,float2(0,fy),float2(w,h),f));
-    if (SegOn(digit,5)) m = max(m, BoxMask(p,float2(-fx,-fy*0.50),float2(h,fy*0.43),f));
-    if (SegOn(digit,1)) m = max(m, BoxMask(p,float2(fx,-fy*0.50),float2(h,fy*0.43),f));
-    if (SegOn(digit,4)) m = max(m, BoxMask(p,float2(-fx,fy*0.50),float2(h,fy*0.43),f));
-    if (SegOn(digit,2)) m = max(m, BoxMask(p,float2(fx,fy*0.50),float2(h,fy*0.43),f));
+    uint bits = DigitBits(digit);
+    if ((bits & 1u) != 0u) m = max(m, BoxMask(p,float2(0,-fy),float2(w,h),f));
+    if ((bits & 64u) != 0u) m = max(m, BoxMask(p,float2(0,0),float2(w,h),f));
+    if ((bits & 8u) != 0u) m = max(m, BoxMask(p,float2(0,fy),float2(w,h),f));
+    if ((bits & 32u) != 0u) m = max(m, BoxMask(p,float2(-fx,-fy*0.50),float2(h,fy*0.43),f));
+    if ((bits & 2u) != 0u) m = max(m, BoxMask(p,float2(fx,-fy*0.50),float2(h,fy*0.43),f));
+    if ((bits & 16u) != 0u) m = max(m, BoxMask(p,float2(-fx,fy*0.50),float2(h,fy*0.43),f));
+    if ((bits & 4u) != 0u) m = max(m, BoxMask(p,float2(fx,fy*0.50),float2(h,fy*0.43),f));
     return m;
 }
 
@@ -160,21 +160,6 @@ float MagneticB2(float2 uv)
     float clock = ClockMask(uv);
     b += 2.2*clock;
     return b*b;
-}
-
-float MuFerro(int2 p)
-{
-    float c = Cell(p).x;
-    float lap = LapX(p);
-    float2 uv = (float2(p)+0.5)/gResolution;
-    float local = c*(1.0-c)*(1.0-2.0*c);
-    return local - 0.72*lap - 0.065*MagneticB2(uv);
-}
-
-float LapMuFerro(int2 p)
-{
-    float c = MuFerro(p);
-    return MuFerro(p+int2(1,0))+MuFerro(p-int2(1,0))+MuFerro(p+int2(0,1))+MuFerro(p-int2(0,1))-4.0*c;
 }
 
 float2 MagneticGradient(float2 uv)
@@ -235,15 +220,22 @@ void SimCS(uint3 id : SV_DispatchThreadID)
     float lapA = LapY(ip);
     float2 gradC = GradX(ip);
     float clock = ClockMask(uv);
-    float edge = EdgeMask(uv);
     float calm = lerp(1.0,0.46,saturate(gCalm));
 
     if (gMode == 0)
     {
+        // Reduced Cahn-Hilliard: nabla2 f'(c) - kappa nabla4 c.
+        float lapR = LapX(ip+int2(1,0));
+        float lapL = LapX(ip-int2(1,0));
+        float lapD = LapX(ip+int2(0,1));
+        float lapU = LapX(ip-int2(0,1));
+        float biLap = lapR + lapL + lapD + lapU - 4.0*lapC;
+        float localSlope = 1.0 - 6.0*c + 6.0*c*c;
+        float phaseFlux = localSlope*lapC - 0.72*biLap;
         float2 gradB = MagneticGradient(uv);
+        float b2 = MagneticB2(uv);
         v += gDt * (0.32*gradB - 1.8*v - 0.08*gradC) * calm;
-        c += gDt * 0.52 * LapMuFerro(ip);
-        c += gDt * 0.018 * (clock-c);
+        c += gDt * (0.52*phaseFlux + 0.018*(clock-c) + 0.006*saturate(b2*0.04)*(1.0-c));
         a = saturate(0.96*a + 0.04*saturate(length(gradB)*8.0));
     }
     else if (gMode == 1)
@@ -272,6 +264,7 @@ void SimCS(uint3 id : SV_DispatchThreadID)
     }
     else if (gMode == 3)
     {
+        float edge = EdgeMask(uv);
         float2 slope = gradC * float2(gResolution.x/gResolution.y,1.0);
         float sl = length(slope);
         const float tanPhi = 0.62;
@@ -295,6 +288,7 @@ void SimCS(uint3 id : SV_DispatchThreadID)
     }
     else if (gMode == 5)
     {
+        float edge = EdgeMask(uv);
         float temp = saturate(a);
         float viscosity = exp(5.5*(0.72-temp));
         float mobility = 1.0/(1.0+viscosity);
@@ -305,6 +299,7 @@ void SimCS(uint3 id : SV_DispatchThreadID)
     }
     else if (gMode == 6)
     {
+        float edge = EdgeMask(uv);
         float local = c*(1.0-c)*(1.0-2.0*c);
         c += gDt*(0.50*lapC - 0.34*local + 0.44*(clock-0.5)*edge);
         a += gDt*(0.085*lapA - 0.13*(uv.y-0.25) - 0.025*(a-0.52));
@@ -324,6 +319,7 @@ void SimCS(uint3 id : SV_DispatchThreadID)
     }
     else if (gMode == 8)
     {
+        float edge = EdgeMask(uv);
         float temp = saturate(a);
         float crust = saturate((0.55-temp)*4.0);
         float mobility = 1.0/(1.0+30.0*crust);
@@ -347,6 +343,7 @@ void SimCS(uint3 id : SV_DispatchThreadID)
     }
     else if (gMode == 10)
     {
+        float edge = EdgeMask(uv);
         float potential = a;
         float avgP = 0.25*(Cell(ip+int2(1,0)).y+Cell(ip-int2(1,0)).y+Cell(ip+int2(0,1)).y+Cell(ip-int2(0,1)).y);
         float target = lerp(0.04,1.0,clock);
@@ -364,7 +361,6 @@ void SimCS(uint3 id : SV_DispatchThreadID)
     {
         float h = c;
         float vel = a;
-        // Divergence-free analytic wind from stream function psi = sin(2pi x + wt) sin(2pi y).
         float wx = 2.0*PI*cos(2.0*PI*uv.y)*sin(2.0*PI*uv.x+gTime*0.42);
         float wy = -2.0*PI*cos(2.0*PI*uv.x+gTime*0.42)*sin(2.0*PI*uv.y);
         float embroidered = clock;
