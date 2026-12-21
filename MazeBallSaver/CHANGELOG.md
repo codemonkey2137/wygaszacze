@@ -11,3 +11,6 @@
 - D3D11 HDR FP16, 2 kaskady cieni, SSAO-lite, bloom, DOF-lite i pole śladu liczone compute shaderem w ping-pong UAV.
 - `/s`, `/c`, `/p`, wiele monitorów, PerMonitorV2 DPI, obsługa utraty urządzenia i blokady sesji.
 - Referencja CPU i rzeczywisty GIF 50 fps generowany z symulacji.
+
+- Stabilized route elevation with shared-vertex bilinear heightfield, explicit step risers and falling-state hole handling.
+- Added verified 50 fps CPU reference preview with full 2D→3D transition.

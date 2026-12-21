@@ -45,8 +45,8 @@ jobs:
       - name: Native physics self-test
         shell: pwsh
         run: |
-          & .\build\Release\MazeBallSaver.exe /test
-          if ($LASTEXITCODE -ne 0) { throw "Self-test failed: $LASTEXITCODE" }
+          $p=Start-Process -FilePath '.\build\Release\MazeBallSaver.exe' -ArgumentList '/test' -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "Self-test failed: $($p.ExitCode)" }
       - name: Package SCR and checksum
         shell: pwsh
         run: |

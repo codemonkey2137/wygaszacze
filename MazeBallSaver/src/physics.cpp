@@ -30,7 +30,7 @@ static bool sweptPointAabb(Vec3 p,Vec3 d,const Aabb& b,float& tHit,Vec3& nHit){
 }
 
 void PhysicsWorld::reset(const Maze& maze,ControlMode control){
-    mode=control; simTime=0; activeTime=0; goalReached=false; trapdoorArmed=false; trapdoorConsumed=false; pathCursor=std::min(1,int(maze.solution.size())-1);
+    mode=control; simTime=0; activeTime=0; goalReached=false; trapdoorArmed=false; trapdoorConsumed=false; falling_=false; pathCursor=std::min(1,int(maze.solution.size())-1);
     board={};events={};stats={};warmImpulse_.assign(maze.walls.size(),Vec3{});
     const float r=params.ballRadius,m=params.ballMass;
     inverseMass_=1.f/m; inverseInertia_=1.f/((2.f/5.f)*m*r*r);
@@ -170,7 +170,8 @@ void PhysicsWorld::integrateWithCCD(const Maze& maze,float dt){
 
 void PhysicsWorld::solveGround(const Maze& maze,float dt){
     const bool open=trapdoorOpen();const float h=terrainHeight(maze,ball.p.x,ball.p.y,activeTime,open);
-    if(h<-4.f){ball.grounded=false;return;}
+    if(h<-4.f){falling_=true;ball.grounded=false;return;}
+    if(falling_){ball.grounded=false;return;}
     const Vec3 n=terrainNormal(maze,ball.p.x,ball.p.y,activeTime,open);
     const Vec3 surf{ball.p.x,ball.p.y,h};
     const float dist=dot(ball.p-surf,n)-params.ballRadius;
@@ -231,7 +232,7 @@ void PhysicsWorld::handleTileEvents(const Maze& maze,float dt){
 }
 
 void PhysicsWorld::teleportToCheckpoint(const Maze& maze){
-    ball.p=checkpoint_;ball.v={0,0,0.25f};ball.omega={};ball.q={};events.teleportFlash=1.f;events.trapTarget=0.f;events.trapAngle=0.f;events.trapOmega=0.f;trapdoorArmed=false;activeTime=std::max(0.f,activeTime-4.f);++stats.teleports;
+    falling_=false;ball.p=checkpoint_;ball.v={0,0,0.25f};ball.omega={};ball.q={};events.teleportFlash=1.f;events.trapTarget=0.f;events.trapAngle=0.f;events.trapOmega=0.f;trapdoorArmed=false;activeTime=std::max(0.f,activeTime-4.f);++stats.teleports;
     if(ball.checkpointPathIndex>=0&&ball.checkpointPathIndex<int(maze.solution.size()))pathCursor=std::min(ball.checkpointPathIndex+1,int(maze.solution.size())-1);
 }
 

@@ -97,6 +97,7 @@ private:
     std::vector<Vec3> warmImpulse_;
     Vec3 checkpoint_{0,0,0};
     int pendulumCell_{-1};
+    bool falling_{false};
     float inverseMass_{2.5f};
     float inverseInertia_{1.f};
 

@@ -28,6 +28,19 @@ class Spring:
         if not math.isfinite(self.x+self.v): self.x,self.v=target,0.0
         return self.x
 
+def route_profile(u: float) -> float:
+    """Continuous route elevation in metres. Shared by CPU reference and native model."""
+    u=float(np.clip(u,0.0,1.0))
+    def smooth(a,b,x):
+        if b<=a:return 1.0 if x>=b else 0.0
+        q=float(np.clip((x-a)/(b-a),0.0,1.0))
+        return q*q*(3.0-2.0*q)
+    if u<.20:return 0.0
+    if u<.32:return .80*smooth(.20,.32,u)
+    if u<.56:return .80
+    if u<.68:return .80*(1.0-smooth(.56,.68,u))
+    return 0.0
+
 def maze_generate(w=11,h=7,seed=1337,loop=0.12):
     rng=np.random.default_rng(seed); walls=np.full(w*h,15,np.uint8); seen=np.zeros(w*h,bool); stack=[0]; seen[0]=1
     while stack:
@@ -65,9 +78,10 @@ def maze_generate(w=11,h=7,seed=1337,loop=0.12):
     features=np.zeros(w*h,np.uint8);heights=np.zeros(w*h,np.float32)
     for i,a in enumerate(path):
         u=i/max(1,len(path)-1)
-        if .20<u<.33: heights[a]=.65*(u-.20)/.13;features[a]=5
-        elif .33<=u<.55: heights[a]=.65;features[a]=6 if i%4==0 else 0
-        elif .55<=u<.68: heights[a]=.65*(1-(u-.55)/.13);features[a]=5
+        heights[a]=route_profile(u)
+        if .20<u<.32: features[a]=5
+        elif .32<=u<.56: features[a]=6 if i%4==0 else 0
+        elif .56<=u<.68: features[a]=5
     for frac,feat in ((.13,1),(.22,9),(.29,10),(.45,11),(.56,12),(.63,3),(.72,4)):
         a=path[min(len(path)-2,max(1,int(len(path)*frac)))];
         if features[a]==0:features[a]=feat
@@ -88,10 +102,25 @@ def feature_at(m,x,y):
     if not (0<=cx<m.w and 0<=cy<m.h):return 7,-1,0,0
     lx=x+m.w/2-cx-.5;ly=y+m.h/2-cy-.5;idx=cy*m.w+cx;return int(m.features[idx]),idx,lx,ly
 
+def vertex_base(m,vx,vy):
+    vals=[]
+    for oy in (-1,0):
+        for ox in (-1,0):
+            cx,cy=vx+ox,vy+oy
+            if 0<=cx<m.w and 0<=cy<m.h:
+                idx=cy*m.w+cx
+                if int(m.features[idx])!=7:vals.append(float(m.heights[idx]))
+    return sum(vals)/len(vals) if vals else 0.0
+
+def continuous_base(m,cx,cy,lx,ly):
+    tx=float(np.clip(lx+.5,0,1));ty=float(np.clip(ly+.5,0,1))
+    h00=vertex_base(m,cx,cy);h10=vertex_base(m,cx+1,cy);h01=vertex_base(m,cx,cy+1);h11=vertex_base(m,cx+1,cy+1)
+    return (h00+(h10-h00)*tx)*(1-ty)+(h01+(h11-h01)*tx)*ty
+
 def terrain(m,x,y,t,trap_open):
     f,idx,lx,ly=feature_at(m,x,y)
     if idx<0 or f==7 or (f==8 and trap_open):return -5.0
-    h=float(m.heights[idx])
+    cx=idx%m.w;cy=idx//m.w;h=continuous_base(m,cx,cy,lx,ly)
     if f==1:h+=.11*max(0,1-(lx*lx+ly*ly)/.18)
     elif f==2:h-=.08*max(0,1-(lx*lx+ly*ly)/.20)
     elif f==3:h+=.09 if lx>0 else 0
@@ -100,8 +129,10 @@ def terrain(m,x,y,t,trap_open):
     return h
 
 def normal(m,x,y,t,trap_open):
-    e=.02; vals=[terrain(m,x-e,y,t,trap_open),terrain(m,x+e,y,t,trap_open),terrain(m,x,y-e,t,trap_open),terrain(m,x,y+e,t,trap_open)]
-    if min(vals)<-4:return np.array([0.,0.,1.])
+    e=.02;h0=terrain(m,x,y,t,trap_open)
+    if h0<-4:return np.array([0.,0.,1.])
+    vals=[terrain(m,x-e,y,t,trap_open),terrain(m,x+e,y,t,trap_open),terrain(m,x,y-e,t,trap_open),terrain(m,x,y+e,t,trap_open)]
+    vals=[h0 if v<-4 or abs(v-h0)>.045 else v for v in vals]
     n=np.array([-(vals[1]-vals[0])/(2*e),-(vals[3]-vals[2])/(2*e),1.]);return n/max(1e-9,np.linalg.norm(n))
 
 def build_walls(m):
@@ -113,6 +144,8 @@ def build_walls(m):
             if m.walls[a]&WALL_W:out.append((x0-th/2,y0-th/2,x0+th/2,y1+th/2,z,z+.72))
             if y==m.h-1 and m.walls[a]&WALL_S:out.append((x0-th/2,y1-th/2,x1+th/2,y1+th/2,z,z+.72))
             if x==m.w-1 and m.walls[a]&WALL_E:out.append((x1-th/2,y0-th/2,x1+th/2,y1+th/2,z,z+.72))
+            if int(m.features[a])==3:
+                cx=x+.5-m.w/2;out.append((cx-th/2,y0,cx+th/2,y1,z,z+.09))
     return out
 
 def swept(p,d,box,r):
@@ -131,7 +164,7 @@ def swept(p,d,box,r):
 
 class Sim:
     def __init__(self,m):
-        self.m=m;self.walls=build_walls(m);s=center(m,m.start);self.p=np.array([s[0],s[1],terrain(m,*s,0,False)+RADIUS+.005]);self.v=np.zeros(3);self.omega=np.zeros(3);self.path_i=1;self.pitch=self.roll=self.pv=self.rv=0.;self.time=0.;self.trap_angle=self.trap_omega=0.;self.trap_armed=False;self.trap_done=False;self.checkpoint=self.p.copy();self.collisions=0;self.teleports=0;self.max_pen=0.;self.diss=0.;self.work=0.;self.energy0=self.energy();self.balance_residual=0.;self.segment_energy0=self.energy();self.segment_work=self.segment_diss=0.
+        self.m=m;self.walls=build_walls(m);s=center(m,m.start);self.p=np.array([s[0],s[1],terrain(m,*s,0,False)+RADIUS+.005]);self.v=np.zeros(3);self.omega=np.zeros(3);self.path_i=1;self.pitch=self.roll=self.pv=self.rv=0.;self.time=0.;self.trap_angle=self.trap_omega=0.;self.trap_armed=False;self.trap_done=False;self.falling=False;self.checkpoint=self.p.copy();self.collisions=0;self.teleports=0;self.max_pen=0.;self.diss=0.;self.work=0.;self.energy0=self.energy();self.balance_residual=0.;self.segment_energy0=self.energy();self.segment_work=self.segment_diss=0.
     def energy(self):return .5*MASS*np.dot(self.v,self.v)+.5*(2/5*MASS*RADIUS*RADIUS)*np.dot(self.omega,self.omega)+MASS*G*self.p[2]
     def step(self,dt):
         self.time+=dt;target=center(self.m,self.m.path[self.path_i]);d=target-self.p[:2]
@@ -164,7 +197,8 @@ class Sim:
                     dv=min(vl,.36*abs((1+.26)*vn));self.v-=vt/vl*dv;fr=.5*MASS*(2*vl*dv-dv*dv);self.diss+=max(0,fr);self.segment_diss+=max(0,fr)
             self.p+=n*.0008;remain*=max(0,1-th);iters+=1
         h=terrain(self.m,self.p[0],self.p[1],self.time,trap_open)
-        if h>-4:
+        if h<-4:self.falling=True
+        if h>-4 and not self.falling:
             n=normal(self.m,self.p[0],self.p[1],self.time,trap_open);dist=np.dot(self.p-np.array([self.p[0],self.p[1],h]),n)-RADIUS;self.max_pen=max(self.max_pen,max(0,-dist))
             if dist<.01:
                 if dist<0:self.p+=n*min(.03,-dist*.18+.002)
@@ -180,11 +214,11 @@ class Sim:
                 if f==9 and self.v[2]<1.0:self.v[2]+=3.1
         # orientation is represented by omega; the reference raster rotates the pattern from integrated angle.
         if self.p[2]<-1.6:
-            self.trap_done=True;self.trap_armed=False;self.trap_angle=self.trap_omega=0.;self.p=self.checkpoint.copy();self.v=np.array([0.,0.,.25]);self.omega*=0;self.teleports+=1;self.segment_energy0=self.energy();self.segment_work=self.segment_diss=0.
+            self.trap_done=True;self.trap_armed=False;self.falling=False;self.trap_angle=self.trap_omega=0.;self.p=self.checkpoint.copy();self.v=np.array([0.,0.,.25]);self.omega*=0;self.teleports+=1;self.segment_energy0=self.energy();self.segment_work=self.segment_diss=0.
         elif self.path_i>2 and self.path_i%3==0 and f not in (7,8):
             self.checkpoint=np.array([*center(self.m,self.m.path[self.path_i-1]),terrain(self.m,*center(self.m,self.m.path[self.path_i-1]),self.time,False)+RADIUS+.01])
         # update pseudo-rolling angular velocity target from v tangent; it is still dynamic, not animation.
-        if h>-4:
+        if h>-4 and not self.falling:
             n=normal(self.m,self.p[0],self.p[1],self.time,trap_open);roll_target=np.cross(n,self.v)/RADIUS;self.omega+=np.clip(roll_target-self.omega,-8*dt,8*dt)
         if not np.all(np.isfinite(self.p)) or not np.all(np.isfinite(self.v)) or not np.all(np.isfinite(self.omega)):raise FloatingPointError('NaN/Inf in reference simulation')
         self.v=np.clip(self.v,-10,10);self.omega=np.clip(self.omega,-75,75)
@@ -229,7 +263,7 @@ def render_frame(m,sim,t,phase,W=480,H=270):
         for x in range(m.w):
             idx=y*m.w+x;f=int(m.features[idx]);
             if f==7:continue
-            h0=float(m.heights[idx]);pts3=[np.array([x-m.w/2,y-m.h/2,h0]),np.array([x+1-m.w/2,y-m.h/2,h0]),np.array([x+1-m.w/2,y+1-m.h/2,h0]),np.array([x-m.w/2,y+1-m.h/2,h0])]
+            x0=x-m.w/2;y0=y-m.h/2;x1=x0+1;y1=y0+1;pts3=[np.array([x0,y0,terrain(m,x0+.001,y0+.001,0,False)]),np.array([x1,y0,terrain(m,x1-.001,y0+.001,0,False)]),np.array([x1,y1,terrain(m,x1-.001,y1-.001,0,False)]),np.array([x0,y1,terrain(m,x0+.001,y1-.001,0,False)])]
             pts=[tuple(P(p)) for p in pts3];col=(105,155,190,255)
             if f in (8,7):col=(210,85,92,255)
             elif f==9:col=(242,190,65,255)

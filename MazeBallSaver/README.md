@@ -27,7 +27,7 @@ Windows 10/11 x64, GPU z Direct3D 11 feature level **11_0**. Kod używa C++20 + 
 1. Seed bazowy z HKCU + indeks cyklu tworzy deterministyczny seed 64-bitowy.
 2. Rekurencyjny backtracker buduje spójne drzewo korytarzy; potem usuwane jest 13% kandydackich ścian, aby dodać pętle.
 3. A* sprawdza trasę start→cel; wynik jest jednocześnie ścieżką referencyjną autopilota.
-4. Na ścieżce przypisywane są poziomy wysokości, rampy, mostki i zdarzenia; dziury losowe trafiają wyłącznie poza trasę rozwiązania, zapadnia na trasie startuje zamknięta.
+4. Trasa A* dostaje ciągły profil wysokości 0→0.8→0 m; wysokość bazowa jest biliniowo interpolowana z współdzielonych wysokości wierzchołków kafli, więc zakręty i rampy nie tworzą niewidzialnych pionowych uskoków.
 5. Teren jest polem wysokości 2.5D; ściany są stabilnymi AABB z identyfikatorami kontaktów.
 6. Fizyka używa akumulatora i stałego `dt = 1/480 s`; render nie zmienia kroku fizyki.
 7. Maksymalnie 24 podkroki na klatkę; po przekroczeniu budżetu nadmiar akumulatora jest odrzucany zamiast wywołać spiralę śmierci.
@@ -36,7 +36,7 @@ Windows 10/11 x64, GPU z Direct3D 11 feature level **11_0**. Kod używa C++20 + 
 10. Swept sphere przeciw rozszerzonym AABB szuka najwcześniejszego czasu zderzenia; do sześciu trafień może zostać rozwiązanych w jednym podkroku.
 11. Impuls normalny używa restytucji; impuls styczny jest ograniczany stożkiem Coulomba.
 12. Utrzymujące się kontakty ścian używają słabego warm startu z poprzedniego impulsu, tylko w 4 mm powłoce kontaktowej.
-13. Kontakt z wysokością terenu liczy normalną różnicami centralnymi; Baumgarte 0.18 i slop 2.5 mm stabilizują penetrację.
+13. Kontakt z wysokością terenu liczy normalną różnicami centralnymi po ciągłym heightfieldzie; ostre stopnie mają osobne pionowe AABB, a próbki przez dziurę/klif nie są błędnie traktowane jako nachylenie. Baumgarte 0.18 i slop 2.5 mm stabilizują penetrację.
 14. Kątowa dynamika kuli używa `I=2/5 m r²`; orientacja jest całkowana kwaternionem z prędkości kątowej.
 15. Zapadnia ma całkowane równanie zawiasu; wahadło rozwiązuje `θ¨=-(g/L)sinθ-cθ˙`; platforma używa rozwiązania oscylatora harmonicznego.
 16. Faza planu odsłania ściany ze stałą prędkością „pióra”; nie jest to interpolacja stanu fizycznego.
@@ -53,11 +53,11 @@ Windows 10/11 x64, GPU z Direct3D 11 feature level **11_0**. Kod używa C++20 + 
 |---|---|---|---|---|
 | Kula | `m v˙ = ΣF`, `I ω˙ = Στ`, `I=2/5mr²` | `m=0.40 kg`, `r=0.22 m`, `I=0.007744 kg·m²` | `dt=1/480 s`, `|v|≤10 m/s`, `|ω|≤75 rad/s`; pęd zmieniają wyłącznie jawne impulsy/siły | kula idealnie sztywna; „ściśnięcie” jest wyłącznie deformacją renderową od mierzonego impulsu |
 | Grawitacja i plansza | `g_b = R(roll,pitch)^T (0,0,-g)` | `g=9.81 m/s²`, tilt `≤0.22 rad` | PD `Kp=18 s⁻²`, `Kd=7.5 s⁻¹`; ograniczenie kąta | pominięte siły Coriolisa/Eulera od wolnego obrotu planszy |
-| Kontakt podłoża | normalna z gradientu heightfield + impuls normalny | slop `2.5 mm`, Baumgarte `0.18` | korekta pozycyjna ma limit 35 mm; guard NaN/Inf | teren jest 2.5D, bez nawisu poza mostem wizualnym |
+| Kontakt podłoża | normalna z gradientu ciągłego heightfieldu + impuls normalny | slop `2.5 mm`, Baumgarte `0.18` | wspólne wysokości wierzchołków dają C0 ciągłość; próbki przez klif/dziurę są odrzucane; guard NaN/Inf | teren jest 2.5D; ostre stopnie są dodatkowym AABB, nie częścią gradientu |
 | Tarcie | `|J_t|≤μJ_n`, statyczne/kinetyczne + `τ_r≈μ_rNr` | `μ_s=.52`, `μ_k=.36`, `μ_r=.012` | przy małym slipie przechodzi w toczenie czyste | pojedynczy efektywny kontakt pod kulą zamiast pełnej łatki Hertza |
 | Opór | `F_d=-c₁v-c₂|v|v` | `c₁=.045 kg/s`, `c₂=.018 kg/m` | zawsze odbiera energię | bez turbulencji i liczby Reynoldsa |
 | Ściany | swept sphere vs expanded AABB + sequential impulses | restytucja `.24`, max 6 CCD iteracji/podkrok | najwcześniejszy TOI blokuje tunelowanie; warm start 22% cache | ściana nie jest rozbijana na ~10k trójkątów; AABB daje dokładniejszy i tańszy test dla osiowych ścian labiryntu |
-| Nierówności | heightfield `z=h(x,y,t)`, normalna centralna | bump `+12 cm`, dip `-9 cm`, stopień `10 cm`, szyny `5.5 cm` | próbka normalnej co `1.8 cm` | brak deformacji materiału podłoża |
+| Nierówności | `z=h(x,y,t)`; bilinear shared-vertex base + lokalne cechy | bump `+12 cm`, dip `-9 cm`, stopień `10 cm`, szyny `5.5 cm`, poziom trasy `0.8 m` | rampy są ciągłe w przestrzeni; pionowa krawędź stopnia trafia do swept-AABB CCD | brak deformacji materiału podłoża |
 | Ruchoma platforma | `x¨+ω²x=0`, rozwiązanie analityczne | `A=8.5 cm`, `ω=2.2 rad/s` | energia oscylatora nie dryfuje numerycznie | platforma ma tylko ruch pionowy |
 | Wahadło | `θ¨=-(g/L)sinθ-cθ˙` | `L=1.05 m`, `c=.16 s⁻¹` | całkowane tym samym `dt`; guard finite | bob jest kulą, pręt bezmasowy |
 | Zapadnia | `θ¨=Kp(θ_target-θ)-Kdθ˙` | `Kp=24 s⁻²`, `Kd=8.5 s⁻¹`, max `1.42 rad` | otwiera się przed wjazdem kulki; po teleportacji zamyka | brak pełnej dynamiki bryły drzwiowej i reakcji zwrotnej na zawias |
@@ -105,9 +105,9 @@ python -m pip install -r reference\requirements.txt
 python reference\make_preview.py
 ```
 
-Ostatni zweryfikowany przebieg referencji: **11×7 pól**, `dt=1/480 s`, **725 klatek / 14.5 s / 50 fps**, 15 rzeczywistych zderzeń ze ścianami i 1 wpadnięcie przez zapadnię z teleportacją. GIF ma **9,062,986 B**. Maksymalna zmierzona penetracja kontaktu podłoża wyniosła **2.092 mm** (poniżej slopu 2.5 mm); CCD ścian używa dodatkowej separacji 0.8 mm.
+Ostatni zweryfikowany przebieg referencji: **11×7 pól**, `dt=1/480 s`, **725 klatek / 14.5 s / 50 fps**, **12** rzeczywistych zderzeń ze ścianami i **1** wpadnięcie przez zapadnię z teleportacją. GIF ma **9,075,949 B**. Maksymalna zmierzona penetracja kontaktu podłoża wyniosła **2.092 mm** (poniżej slopu 2.5 mm); CCD ścian używa dodatkowej separacji 0.8 mm.
 
-Bilans energii jest liczony od nowa po teleportacji, bo teleport jawnie nie zachowuje energii. Dla ostatniego ciągłego segmentu użyto `ΔE - W_przechyłu + E_strat`, gdzie `E_strat` obejmuje Coulomba, restytucję, rolling resistance i opór powietrza: residual **0.02297 J = 1.03%** skali segmentu. Referencja CPU policzyła się w około **11.3 s** na środowisku testowym; ten czas nie jest benchmarkiem `.scr`.
+Bilans energii jest liczony od nowa po teleportacji, bo teleport jawnie nie zachowuje energii. Dla ostatniego ciągłego segmentu użyto `ΔE - W_przechyłu + E_strat`, gdzie `E_strat` obejmuje Coulomba, restytucję, rolling resistance i opór powietrza: residual **0.02305 J = 1.02%** skali segmentu. Referencja CPU policzyła się w około **16.1 s** na ostatnim lokalnym przebiegu; ten czas nie jest benchmarkiem `.scr`.
 
 ## Przybliżenia — jawnie
 
@@ -117,14 +117,14 @@ Bilans energii jest liczony od nowa po teleportacji, bo teleport jawnie nie zach
 - PBR ma GGX, dwa kaskadowe shadow mapy, analityczne odbicie nieba, SSAO-lite, bloom, DOF-lite i velocity streak. Nie jest to pełne GTAO, ray tracing ani fizyczna refrakcja szkła.
 - Fajerwerki i ślad są polem GPU, nie cząstkami bryłowymi; nie oddziałują zwrotnie z kulą.
 - Platforma jest kinematycznym oscylatorem pionowym; reakcja kuli nie zmienia amplitudy platformy.
-- Referencja Python odwzorowuje ten sam generator, kontroler, CCD, tarcie, teren i cykl kamery, lecz raster jest prosty i nie odwzorowuje shaderów PBR `.scr` piksel w piksel.
+- Referencja Python odwzorowuje ten sam generator, ciągły profil wysokości, kontroler, swept-AABB CCD, tarcie, stan spadania i cykl kamery, lecz raster jest prosty i nie odwzorowuje shaderów PBR `.scr` piksel w piksel. Dla pokazania obowiązkowego wpadnięcia w 14.5 s referencja umieszcza zapadnię wcześniej na tej samej trasie niż runtime.
 
 ## Pięć miejsc ryzyka i zabezpieczenia
 
-1. **NaN/Inf po złym kontakcie** — wszystkie stany kuli i planszy mają `finite()` guard; awaria stanu teleportuje kulę do checkpointu i zeruje orientację zamiast propagować NaN.
+1. **NaN/Inf lub kontakt „od spodu” po wpadnięciu** — wszystkie stany kuli i planszy mają `finite()` guard; po wejściu w dziurę stan `falling` wyłącza kontakt z sąsiednim heightfieldem aż do teleportacji, więc kula nie jest wyrzucana przez spód podłogi.
 2. **Tunelowanie przez ścianę** — swept sphere wyznacza TOI w rozszerzonym AABB; `v≤10 m/s`, `dt=1/480 s`, do 6 kolejnych zdarzeń i separacja 0.8 mm.
 3. **Spirala akumulatora po przycięciu GPU** — klatka czasu jest clampowana do 100 ms, cap wynosi 24 podkroki, a nadmiar po capie jest odrzucany.
-4. **Jitter/eksplozja na styku podłoga–ściana** — slop 2.5 mm, Baumgarte 0.18, limit korekty pozycji 35 mm, warm starting tylko wewnątrz 4 mm powłoki.
+4. **Jitter/eksplozja na rampie, zakręcie i styku podłoga–ściana** — baza wysokości jest C0-ciągła przez wspólne wierzchołki i bilinear; ostre stopnie są osobnym AABB; slop 2.5 mm, Baumgarte 0.18 i warm start działa tylko wewnątrz 4 mm powłoki.
 5. **Utrata urządzenia / blokada sesji** — `DXGI_ERROR_DEVICE_REMOVED/RESET` przebudowuje zasoby renderera; `WTS_SESSION_LOCK` oraz utrata aktywności pauzują akumulator, więc po wznowieniu nie ma wielkiego skoku czasu.
 
 ## Ostrzeżenia
@@ -134,10 +134,10 @@ Bilans energii jest liczony od nowa po teleportacji, bo teleport jawnie nie zach
 ## Kryteria odbioru
 
 - [x] Brak NaN/Inf w referencji; native ma guardy i `/test` CI. `dt=1/480 s`, limity prędkości i penetracji są jawne.
-- [x] Bilans referencji: residual ostatniego ciągłego segmentu 1.03%; teleport jest jawnie wyłączony z bilansu jako zdarzenie niekonserwatywne.
+- [x] Bilans referencji: residual ostatniego ciągłego segmentu 1.02%; teleport jest jawnie wyłączony z bilansu jako zdarzenie niekonserwatywne.
 - [~] Zachowanie autonomiczne ma watchdog, regenerację i brak alokacji w pętli; CI wykonuje wieloseedowy test fizyki, ale wielogodzinny test renderera na prawdziwym pulpicie Windows nie jest uczciwie deklarowany jako wykonany.
 - [x] Przejście 2D→3D używa tej samej sceny, jednej kuli i ciągłej kamery; zmieniają się stany sprężyn projekcji/ścian, bez cięcia.
-- [x] Ściany używają CCD; `/test` sprawdza powłokę kontaktową, referencja wykonała 15 odbić bez przejścia przez ścianę.
+- [x] Ściany używają CCD; `/test` sprawdza powłokę kontaktową, lokalny wieloseedowy test 8×60 s ma zero nakładania >8 mm i maksymalną penetrację podłoża 8.73 mm, a referencja wykonała 12 odbić bez przejścia przez ścianę.
 - [x] Każdy labirynt powstaje ze spójnego drzewa, dostaje pętle, a A* musi znaleźć trasę przed uruchomieniem cyklu.
 - [x] Toczenie wynika z `v`, `ω`, Coulomba i kwaternionu; wzór na kuli jedynie wizualizuje jej obrót.
 - [x] Bump/dip/step/rail/ramp/platform zmieniają `h(x,y,t)` i normalną kontaktu, więc zmieniają tor.
