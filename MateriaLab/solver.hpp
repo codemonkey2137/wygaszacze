@@ -27,7 +27,7 @@ struct M{float a=1,b=0,c=0,d=1;M operator+(M q)const{return {a+q.a,b+q.b,c+q.c,d
 inline M outer(V a,V b){return {a.x*b.x,a.x*b.y,a.y*b.x,a.y*b.y};}
 inline M rot(float a){float c=std::cos(a),s=std::sin(a);return {c,-s,s,c};}
 struct Grain{V p,v;M F{},C{0,0,0,0};float Jp=1;};
-struct Node{V p,old;float T=1,age=0;bool link=true;};
+struct Node{V p,old;float T=1,age=0;bool link=true;int stream=0;};
 struct Bubble{V p,v;float gas=4,film=1;};
 struct Edge{int a,b;float rest,compliance;};
 struct Solver{
@@ -35,7 +35,7 @@ struct Solver{
  std::vector<float> a,b,c,d,e,m,dist,mu,heat,depth;
  std::vector<uint32_t> pixels;
  std::vector<Grain> grains;std::vector<Node> nodes;std::vector<Bubble> bubbles;std::vector<Edge> edges;std::vector<V> gv;std::vector<float> gm;
- std::vector<V> path;size_t pen=0;
+ std::array<std::vector<V>,8> paths;std::array<size_t,8> pens{};
  static constexpr float dt=1.f/120;
  Solver(int k=0):a(N),b(N),c(N),d(N),e(N),m(N),dist(N),mu(N),heat(N),depth(N),pixels(N),gv(N),gm(N){reset(k);clock(21*3600+37*60);}
  float rnd(){return std::generate_canonical<float,24>(rng);}
@@ -45,7 +45,7 @@ struct Solver{
  void reset(int k){
   mode=std::clamp(k,0,11);t=phase=omega=0;ticks=0;seconds=-1;rng.seed(2137+mode);
   for(auto* q:{&a,&b,&c,&d,&e,&m,&dist,&mu,&heat,&depth,&gm})std::fill(q->begin(),q->end(),0);
-  grains.clear();nodes.clear();bubbles.clear();edges.clear();path.clear();pen=0;
+  grains.clear();nodes.clear();bubbles.clear();edges.clear();for(auto& path:paths)path.clear();pens.fill(0);
   for(int y=0;y<H;y++)for(int x=0;x<W;x++){int i=id(x,y);float r=0;
    for(int j=0;j<7;j++){float xx=18+j*25,yy=29+(j%3)*24;r=std::max(r,std::exp(-(sq(x-xx)+sq(y-yy))/75));}
    if(mode==0){a[i]=.32f+.12f*r;b[i]=0;}
@@ -75,10 +75,10 @@ struct Solver{
   int q[]={s/36000,s/3600%10,s/600%6,s/60%10,s/10%6,s%10};
   constexpr int bits[]={0x3f,6,0x5b,0x4f,0x66,0x6d,0x7d,7,0x7f,0x6f};
   constexpr int seg[7][4]={{0,0,16,0},{16,0,16,21},{16,21,16,42},{0,42,16,42},{0,21,0,42},{0,0,0,21},{0,21,16,21}};
-  std::fill(dist.begin(),dist.end(),1000);path.clear();pen=0;
-  auto stroke=[&](V u,V v){V w=v-u;float n=std::max(dot(w,w),1e-6f);for(int y=0;y<H;y++)for(int x=0;x<W;x++){V z=V{float(x),float(y),0}-u;dist[id(x,y)]=std::min(dist[id(x,y)],norm(z-w*sat(dot(z,w)/n)));}int steps=std::max(1,int(std::sqrt(n)*1.5f));for(int j=0;j<=steps;j++)path.push_back(u+w*(float(j)/steps));};
-  for(int j=0;j<6;j++){float x=11+j*28+(j>=2?4:0)+(j>=4?4:0);for(int z=0;z<7;z++)if(bits[q[j]]&(1<<z)){auto& r=seg[z];stroke({x+r[0],33.f+r[1],0},{x+r[2],33.f+r[3],0});}}
-  for(int x:{64,124})for(int y:{46,62})stroke({float(x),float(y),0},{float(x),float(y),0});
+  std::fill(dist.begin(),dist.end(),1000);for(auto& path:paths)path.clear();
+  auto stroke=[&](int stream,V u,V v){V w=v-u;float n=std::max(dot(w,w),1e-6f);for(int y=0;y<H;y++)for(int x=0;x<W;x++){V z=V{float(x),float(y),0}-u;dist[id(x,y)]=std::min(dist[id(x,y)],norm(z-w*sat(dot(z,w)/n)));}int steps=std::max(1,int(std::sqrt(n)/1.15f));for(int j=0;j<=steps;j++)paths[stream].push_back(u+w*(float(j)/steps));};
+  for(int j=0;j<6;j++){float x=11+j*28+(j>=2?4:0)+(j>=4?4:0);for(int z=0;z<7;z++)if(bits[q[j]]&(1<<z)){auto& r=seg[z];stroke(j,{x+r[0],33.f+r[1],0},{x+r[2],33.f+r[3],0});}}
+  for(int k=0;k<2;k++)for(int y:{46,62}){int x=k?124:64;stroke(6+k,{float(x),float(y),0},{float(x),float(y),0});}
   for(int i=0;i<N;i++){m[i]=std::exp(-sq(dist[i])/15.f);if(mode==9&&m[i]>.8f&&i%19==0){float seed=std::min(a[i],std::max(0.f,.25f-b[i]));a[i]-=seed;b[i]+=seed;}}
  }
  void walls(V& p,V& v,float r=2){if(p.x<r){p.x=r;v.x=std::abs(v.x)*.2f;}if(p.x>W-1-r){p.x=W-1-r;v.x=-std::abs(v.x)*.2f;}if(p.y<r){p.y=r;v.y=std::abs(v.y)*.2f;}if(p.y>H-1-r){p.y=H-1-r;v.y=-std::abs(v.y)*.2f;}}
@@ -104,13 +104,16 @@ struct Solver{
  }
  void rope(){
   bool glass=mode==5;
-  if(!path.empty()&&ticks%3==0){V p=path[pen++%path.size()];p.z=glass?9.f:6.f;bool link=!nodes.empty()&&norm(nodes.back().p-p)<18;nodes.push_back({p,p,1,0,link});}
-  if(nodes.size()>1800){nodes.erase(nodes.begin(),nodes.begin()+1);nodes.front().link=false;}
+  // One independent nozzle per glyph; its pen survives the second change.
+  std::array<int,8> lastNode;lastNode.fill(-1);for(int i=0;i<int(nodes.size());i++)lastNode[nodes[i].stream]=i;
+  for(int j=0;j<8;j++){auto& path=paths[j];if(path.empty()||(j>=6&&ticks%5))continue;V p=path[pens[j]++%path.size()];p.z=glass?9.f:6.f;int prev=lastNode[j];bool link=prev>=0&&norm(nodes[prev].old-p)<4.2f;nodes.push_back({p,p,1,0,link,j});}
+  if(nodes.size()>2200){nodes.erase(nodes.begin(),nodes.begin()+(nodes.size()-2200));}
+  std::vector<int> prev(nodes.size(),-1);lastNode.fill(-1);for(int i=0;i<int(nodes.size());i++){int stream=nodes[i].stream;prev[i]=lastNode[stream];lastNode[stream]=i;}
   for(auto& n:nodes){V vel=n.p-n.old;n.old=n.p;n.age+=dt;n.T=std::max(.08f,n.T-dt*(glass?.35f:.06f)*std::pow(n.T,4.f));float eta=std::exp((glass?2.8f:1.6f)*(1/std::max(n.T,.25f)-1));n.p+=vel*std::exp(-std::min(eta,90.f)*dt*.6f)+V{0,0,-45*dt*dt};if(n.p.z<.3f){n.p.z=.3f;n.p.x+=(n.old.x-n.p.x)*.14f;n.p.y+=(n.old.y-n.p.y)*.14f;}V v{};walls(n.p,v);}
-  for(int it=0;it<5;it++)for(size_t j=1;j<nodes.size();j++){
-   Node& n=nodes[j];Node& p=nodes[j-1];if(!n.link)continue;V r=n.p-p.p;float len=norm(r),rest=1.1f;if(len>6.0f&&n.age>.15f){n.link=false;continue;}
+  for(int it=0;it<5;it++)for(size_t j=0;j<nodes.size();j++){
+   Node& n=nodes[j];int pj=prev[j];if(!n.link||pj<0)continue;Node& p=nodes[pj];V r=n.p-p.p;float len=norm(r),rest=1.1f;if(len>6.0f&&n.age>.15f){n.link=false;continue;}
    float compliance=(glass?.00003f:.00012f)*std::max(.1f,n.T);V corr=unit(r)*((len-rest)/(2+compliance/(dt*dt)));n.p-=corr;p.p+=corr;n.p.z=std::max(.3f,n.p.z);p.p.z=std::max(.3f,p.p.z);
-   if(j>1&&nodes[j-1].link){Node& q=nodes[j-2];V bend=(n.p+q.p)*.5f-p.p;float k=glass?.07f:.025f;p.p+=bend*k;n.p-=bend*(k*.5f);q.p-=bend*(k*.5f);}
+   if(prev[pj]>=0&&p.link){Node& q=nodes[prev[pj]];V bend=(n.p+q.p)*.5f-p.p;float k=glass?.07f:.025f;p.p+=bend*k;n.p-=bend*(k*.5f);q.p-=bend*(k*.5f);}
   }
   // Rasterized thickness, not decorative trails: only extant nodes contribute.
   std::fill(a.begin(),a.end(),0);std::fill(heat.begin(),heat.end(),0);
