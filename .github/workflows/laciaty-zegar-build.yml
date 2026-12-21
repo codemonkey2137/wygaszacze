@@ -35,6 +35,12 @@ jobs:
             if ($sha -ne '6d2529d3aa1ebe1b83005072f3c22836c7433d0d222664b960d30137f1f6b687') { throw "Bootstrap SHA256 mismatch: $sha" }
             tar -xf laciaty.zip
             Remove-Item 'laciaty.zip'
+            $src='LaciatyZegar/src/main.cpp'
+            $cpp=Get-Content $src -Raw
+            if ($cpp -notmatch '#include <objidl.h>') {
+              $cpp=$cpp.Replace('#include <windows.h>', "#include <windows.h>`n#include <objidl.h>`n#include <windowsx.h>")
+              Set-Content -Path $src -Value $cpp -Encoding utf8NoBOM
+            }
           } else {
             'present=false' >> $env:GITHUB_OUTPUT
           }
