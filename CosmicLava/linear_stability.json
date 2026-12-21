@@ -1,0 +1,14 @@
+{
+  "mean_phase": [
+    0.16788308829763143,
+    0.11027195394309842,
+    0.7218449577592702
+  ],
+  "a": 0.11,
+  "minimum_complex_eigenvalue_threshold": 0.07485537228201712,
+  "q_at_minimum": 0.384,
+  "trace_zero_q": -0.07674364731133299,
+  "hopf_for_nonnegative_q": false,
+  "max_linear_growth_per_second": 0.00048613515277817244,
+  "note": "Complex eigenvalues are not a Hopf bifurcation. This homogeneous linearization has no trace-zero mode for q>=0. A nonlinear threshold in the forced heterogeneous lamp was not measured."
+}
