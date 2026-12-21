@@ -132,7 +132,7 @@ ComPtr<ID3DBlob> Compile(const char* source, std::size_t size, const char* sourc
 #ifdef _DEBUG
     flags |= D3DCOMPILE_DEBUG | D3DCOMPILE_SKIP_OPTIMIZATION;
 #else
-    flags |= D3DCOMPILE_OPTIMIZATION_LEVEL3;
+    flags |= D3DCOMPILE_OPTIMIZATION_LEVEL1;
 #endif
     ComPtr<ID3DBlob> code, errors;
     HRESULT hr = D3DCompile(source, size, sourceName, nullptr, nullptr, entry, profile, flags, 0, &code, &errors);
