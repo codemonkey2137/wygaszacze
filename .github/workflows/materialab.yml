@@ -1,0 +1,39 @@
+name: MateriaLab Windows SCR
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'MateriaLab/**'
+      - '.github/workflows/materialab.yml'
+permissions:
+  contents: read
+jobs:
+  portable-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          mkdir -p snapshots
+          g++ -O3 -std=c++20 -Wall -Wextra MateriaLab/test.cpp -o materialab-test
+          ./materialab-test 360 snapshots
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MateriaLab-CPU-snapshots
+          path: snapshots/
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build native screensavers and diagnostics
+        shell: cmd
+        run: |
+          for /f "usebackq tokens=*" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath`) do call "%%i\VC\Auxiliary\Build\vcvars64.bat"
+          powershell -NoProfile -ExecutionPolicy Bypass -File MateriaLab\build.ps1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MateriaLab-Windows-x64
+          path: |
+            MateriaLab/out/*.scr
+            MateriaLab/install.ps1
+            MateriaLab/README.md
+          if-no-files-found: error
