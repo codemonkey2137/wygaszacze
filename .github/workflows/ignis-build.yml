@@ -9,7 +9,7 @@ on:
       - 'ignis/build.cmd'
       - '.github/workflows/ignis-build.yml'
 permissions:
-  contents: read
+  contents: write
 jobs:
   build:
     runs-on: windows-2022
@@ -38,3 +38,19 @@ jobs:
             ignis/build/IgnisHorologium.scr
             ignis/install.ps1
             ignis/README.md
+      - name: Publish Windows SCR in a versioned release
+        if: github.ref == 'refs/heads/main'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = "ignis-v0.3-${{ github.sha }}".Substring(0, 19)
+          $asset = 'ignis/build/IgnisHorologium.scr'
+          gh release view $tag --repo "${{ github.repository }}" 2>$null
+          if ($LASTEXITCODE -ne 0) {
+            gh release create $tag $asset --repo "${{ github.repository }}" --target "${{ github.sha }}" --title "Ignis Horologium 0.3 (Windows x64)" --notes "Experimental build. Compilation verified; physical GPU runtime not tested." --prerelease
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          } else {
+            gh release upload $tag $asset --repo "${{ github.repository }}" --clobber
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
