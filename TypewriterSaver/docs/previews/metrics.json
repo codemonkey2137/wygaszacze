@@ -1,0 +1,23 @@
+{
+  "seconds": 59.99999999944517,
+  "hits": 72,
+  "characters": 72,
+  "bell_count": 2,
+  "returns": 2,
+  "typos": 1,
+  "bounce": 0,
+  "contact_pre_J": 0.7327435852000904,
+  "contact_post_J": 0.04220603050752517,
+  "contact_loss_J": 0.6905375546925637,
+  "contact_error_J": 1.0842021724855044e-19,
+  "max_penetration_rad": 0.0,
+  "max_trial_overshoot_rad": 0.001234449385278058,
+  "peak_mechanical_J": 0.4209822786492978,
+  "finite": true,
+  "dt": 0.000125,
+  "frames": 300,
+  "steps": 480000,
+  "playback_speed": 4,
+  "wall_seconds": 3.018448137,
+  "gif_bytes": 1253799
+}
