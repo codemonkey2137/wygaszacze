@@ -39,6 +39,12 @@ jobs:
             [IO.File]::WriteAllBytes('MateriumClock-bootstrap.zip',[Convert]::FromBase64String($raw))
             Expand-Archive -Path 'MateriumClock-bootstrap.zip' -DestinationPath '.' -Force
             Remove-Item 'MateriumClock-bootstrap.zip'
+            # MSVC keeps Win32 RECT fields as LONG; make the zero literal type explicit.
+            $src='MateriumClock/src/main.cpp'
+            $cpp=Get-Content $src -Raw
+            $cpp=$cpp.Replace('std::max(0, (area.right-area.left-w)/2)','std::max<LONG>(0, (area.right-area.left-w)/2)')
+            $cpp=$cpp.Replace('std::max(0, (area.bottom-area.top-h)/2)','std::max<LONG>(0, (area.bottom-area.top-h)/2)')
+            Set-Content -Path $src -Value $cpp -Encoding utf8NoBOM
           } else {
             'present=false' >> $env:GITHUB_OUTPUT
           }
