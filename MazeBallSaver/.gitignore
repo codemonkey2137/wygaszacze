@@ -1,0 +1,13 @@
+/build/
+/out/
+/.vs/
+*.user
+*.suo
+*.pdb
+*.obj
+*.exe
+*.scr
+SHA256SUMS.txt
+__pycache__/
+*.pyc
+reference/.cache/
