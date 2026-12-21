@@ -24,3 +24,13 @@ Pobierz repozytorium jako ZIP, rozpakuj i otwórz `index.html`. Lista działa be
 ## Cosmic Lava
 
 [Dokumentacja projektu](CosmicLava/README.md). Podgląd webowy można dołączyć przez `catalog.json` po jego udostępnieniu.
+
+
+## LiquidClock 1.5 — Optical Emulsion
+
+- [Windows SCR — C++20 / Direct3D 11](LiquidClock/README.md)
+- [Linux — X11 / XScreenSaver](LiquidClock/linux/README.md)
+- [HTML offline](LiquidClock/web/index.html)
+- [GitHub Actions — kompilacja Windows i pakiet Linux](https://github.com/codemonkey2137/wygaszacze/actions)
+
+Windows SCR jest wynikiem pomyślnej kompilacji, nie gotowym plikiem w repozytorium. Linux korzysta z fizyki referencyjnej CPU.

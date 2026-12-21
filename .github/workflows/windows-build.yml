@@ -1,0 +1,24 @@
+name: Build and validate Windows screensaver
+on:
+  workflow_dispatch:
+  push:
+    paths-ignore:
+      - '**.md'
+jobs:
+  native:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build native SCR and compile HLSL
+        shell: pwsh
+        run: |
+          ./LiquidClock/build.ps1
+          Copy-Item (Join-Path ([IO.Path]::GetTempPath()) "LiquidClock-shaders.txt") LiquidClock/build/Release/LiquidClock-shaders.txt
+      - name: Upload compiled screensaver and shader report
+        uses: actions/upload-artifact@v4
+        with:
+          name: LiquidClock-Windows-x64
+          path: |
+            LiquidClock/build/Release/LiquidClock.scr
+            LiquidClock/build/Release/LiquidClock-shaders.txt
+          if-no-files-found: error

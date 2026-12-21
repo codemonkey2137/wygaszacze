@@ -1,0 +1,18 @@
+name: Validate and package Linux screensaver
+on: [push, workflow_dispatch]
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: sudo apt-get update && sudo apt-get install -y xvfb xauth fonts-dejavu-core
+      - run: pip install -r LiquidClock/linux/requirements.txt
+      - run: xvfb-run -a python LiquidClock/linux/liquidclock.py --window --grid 64 --resolution 240 --preroll 2 --frames 3
+      - run: tar czf LiquidClock-Linux.tar.gz LiquidClock/linux LiquidClock/reference.py LiquidClock/requirements.txt LiquidClock/web
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LiquidClock-Linux
+          path: LiquidClock-Linux.tar.gz

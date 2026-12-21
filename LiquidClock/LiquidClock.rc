@@ -1,0 +1,6 @@
+#include <windows.h>
+1 RT_MANIFEST "LiquidClock.manifest"
+STRINGTABLE
+BEGIN
+  1 "LiquidClock - Chromatic Emulsion"
+END

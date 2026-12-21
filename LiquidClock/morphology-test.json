@@ -1,0 +1,103 @@
+{
+  "darcy_viscous_displacement": {
+    "contrast": 10,
+    "initial_std": 1.1321456377730938,
+    "initial_x": 17.99999999126885,
+    "samples": [
+      {
+        "s": 2.0,
+        "front_std": 2.3497817889347,
+        "front_x": 22.591608117276337
+      },
+      {
+        "s": 4.0,
+        "front_std": 4.4069206674762595,
+        "front_x": 27.86132837790501
+      },
+      {
+        "s": 6.0,
+        "front_std": 7.60272622803606,
+        "front_x": 34.240416335407645
+      },
+      {
+        "s": 8.0,
+        "front_std": 12.66235925734619,
+        "front_x": 42.9496016431076
+      }
+    ],
+    "mass_error_open_boundary": -0.00028329674864835397,
+    "max_range_violation": 3.297362383136715e-13,
+    "max_cfl_before_limiter": 0.8630794811871546
+  },
+  "equal_viscosity_control": {
+    "contrast": 1,
+    "initial_std": 1.1321456377730938,
+    "initial_x": 17.99999999126885,
+    "samples": [
+      {
+        "s": 2.0,
+        "front_std": 1.1228046043764093,
+        "front_x": 22.29588110325858
+      },
+      {
+        "s": 4.0,
+        "front_std": 1.1274694010836583,
+        "front_x": 26.67040236585308
+      },
+      {
+        "s": 6.0,
+        "front_std": 1.135644242766518,
+        "front_x": 31.05496033426607
+      },
+      {
+        "s": 8.0,
+        "front_std": 1.145589869321613,
+        "front_x": 35.44378898170544
+      }
+    ],
+    "mass_error_open_boundary": -0.0003139573434509657,
+    "max_range_violation": 4.39648317751562e-14,
+    "max_cfl_before_limiter": 0.1104030288836107
+  },
+  "wetting_test": {
+    "samples": [
+      {
+        "s": 0.0,
+        "oil_at_core_boundary": 8.288928256661166e-06,
+        "core_center_A": 0.9999997615814209,
+        "annulus_C": 0.9919461607933044,
+        "mass_drift_percent": 0.0
+      },
+      {
+        "s": 5.0,
+        "oil_at_core_boundary": 1.1352070941939019e-05,
+        "core_center_A": 0.9999998807907104,
+        "annulus_C": 0.9871304035186768,
+        "mass_drift_percent": 2.385630603758297e-05
+      },
+      {
+        "s": 10.0,
+        "oil_at_core_boundary": 1.4138783626549412e-05,
+        "core_center_A": 0.9999994039535522,
+        "annulus_C": 0.981968104839325,
+        "mass_drift_percent": 3.943008778715122e-05
+      },
+      {
+        "s": 15.0,
+        "oil_at_core_boundary": 1.6979351130430587e-05,
+        "core_center_A": 0.9999984502792358,
+        "annulus_C": 0.9778044819831848,
+        "mass_drift_percent": 5.305985726064571e-05
+      },
+      {
+        "s": 20.0,
+        "oil_at_core_boundary": 1.9420331227593124e-05,
+        "core_center_A": 0.9999980330467224,
+        "annulus_C": 0.9744665026664734,
+        "mass_drift_percent": 6.625736840911604e-05
+      }
+    ],
+    "note": "Core-shell geometry is deliberately initialized; only oil-film development is tested, not spontaneous creation of a nested droplet."
+  },
+  "elapsed_s": 4.236833020000063
+}

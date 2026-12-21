@@ -1,0 +1,14 @@
+{
+  "status": "PASS",
+  "compute_entry_count": 29,
+  "pixel_entries": [
+    "Composite",
+    "Down",
+    "Scene"
+  ],
+  "python_syntax": "PASS",
+  "delimiter_check": "PASS",
+  "entry_wiring": "PASS",
+  "windows_build": "NOT RUN",
+  "hlsl_compiler": "NOT RUN"
+}

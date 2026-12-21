@@ -1,0 +1,78 @@
+{
+  "film": [
+    {
+      "seconds": 0.0,
+      "oil_at_contact": 0.07738322764635086,
+      "A_at_contact": 0.3567202091217041,
+      "A_components": 1,
+      "mass_error_absolute": 0.0
+    },
+    {
+      "seconds": 10.0,
+      "oil_at_contact": 0.08917268365621567,
+      "A_at_contact": 0.3551293909549713,
+      "A_components": 1,
+      "mass_error_absolute": 2.989976337630651e-05
+    },
+    {
+      "seconds": 20.0,
+      "oil_at_contact": 0.09568502753973007,
+      "A_at_contact": 0.35003137588500977,
+      "A_components": 1,
+      "mass_error_absolute": 3.336793497510371e-05
+    },
+    {
+      "seconds": 30.0,
+      "oil_at_contact": 0.10031410306692123,
+      "A_at_contact": 0.34413957595825195,
+      "A_components": 1,
+      "mass_error_absolute": 5.3022514748590766e-05
+    },
+    {
+      "seconds": 40.0,
+      "oil_at_contact": 0.10397060960531235,
+      "A_at_contact": 0.33919835090637207,
+      "A_components": 1,
+      "mass_error_absolute": 0.00010278742638547556
+    }
+  ],
+  "coalesce": [
+    {
+      "seconds": 0.0,
+      "oil_at_contact": 0.24732820689678192,
+      "A_at_contact": 0.7526717782020569,
+      "A_components": 2,
+      "mass_error_absolute": 0.0
+    },
+    {
+      "seconds": 10.0,
+      "oil_at_contact": 0.24218635261058807,
+      "A_at_contact": 0.7578136920928955,
+      "A_components": 1,
+      "mass_error_absolute": 1.799080473574577e-05
+    },
+    {
+      "seconds": 20.0,
+      "oil_at_contact": 0.2373744249343872,
+      "A_at_contact": 0.762625515460968,
+      "A_components": 1,
+      "mass_error_absolute": 2.2282339159573894e-05
+    },
+    {
+      "seconds": 30.0,
+      "oil_at_contact": 0.23296856880187988,
+      "A_at_contact": 0.7670314311981201,
+      "A_components": 1,
+      "mass_error_absolute": 2.091143232973991e-05
+    },
+    {
+      "seconds": 40.0,
+      "oil_at_contact": 0.2289402335882187,
+      "A_at_contact": 0.7710597515106201,
+      "A_components": 1,
+      "mass_error_absolute": 5.5660940233792644e-05
+    }
+  ],
+  "coalescence_pass": true,
+  "film_note": "Oil initially present as dilute component and reservoir; no claim of spontaneously enclosed shell."
+}
