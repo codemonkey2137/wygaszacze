@@ -10,12 +10,12 @@ Wygaszacz Windows `.scr`, w którym zegar HH:MM:SS powstaje wewnątrz dwunastu n
 
 ## Pobierz
 
-- `.scr`: https://github.com/USER/REPO/releases/latest/download/MateriumClock.scr
-- SHA-256: https://github.com/USER/REPO/releases/latest/download/SHA256SUMS.txt
-- GIF ferrofluidu (raw): https://raw.githubusercontent.com/USER/REPO/main/docs/previews/ferrofluid.gif
-- źródła ZIP: https://github.com/USER/REPO/archive/refs/heads/main.zip
+- `.scr`: https://github.com/codemonkey2137/wygaszacze/releases/latest/download/MateriumClock.scr
+- SHA-256: https://github.com/codemonkey2137/wygaszacze/releases/latest/download/SHA256SUMS.txt
+- GIF ferrofluidu (raw): https://raw.githubusercontent.com/codemonkey2137/wygaszacze/main/MateriumClock/docs/previews/ferrofluid.gif
+- źródła ZIP: https://github.com/codemonkey2137/wygaszacze/archive/refs/heads/main.zip
 
-`USER/REPO` należy zastąpić nazwą docelowego repozytorium po jego utworzeniu. Plik `SHA256SUMS.txt` jest generowany w CI i publikowany razem z `.scr`; nie jest ręcznie utrzymywany w drzewie źródeł.
+`SHA256SUMS.txt` jest generowany w CI i publikowany razem z `.scr`; nie jest ręcznie utrzymywany w drzewie źródeł. MateriumClock jest obecnie publikowany jako katalog kolekcji `codemonkey2137/wygaszacze`, dlatego link ZIP obejmuje całą kolekcję.
 
 ## Instalacja
 
@@ -82,8 +82,8 @@ Klucze rejestru użytkownika:
 Wymagane: Visual Studio 2022 z **Desktop development with C++**, Windows 10/11 SDK zawierający `fxc.exe`, CMake 3.24+ i Python 3.
 
 ```powershell
-git clone https://github.com/USER/REPO.git
-cd REPO
+git clone https://github.com/codemonkey2137/wygaszacze.git
+cd wygaszacze\MateriumClock
 powershell -ExecutionPolicy Bypass -File scripts\build.ps1
 ```
 
@@ -130,4 +130,4 @@ Tryb wyładowań oraz gwałtowne zmiany sekund mogą być nieprzyjemne dla osób
 
 ## Licencja, autor, wkład
 
-Kod: MIT — patrz `LICENSE`. Autor repozytorium: **USER**. Zgłoszenia błędów i pull requesty są mile widziane; zasady, testy i wymóg niewklejania fałszywych podglądów opisuje `CONTRIBUTING.md`.
+Kod: MIT — patrz `LICENSE`. Autor repozytorium: **codemonkey2137**. Zgłoszenia błędów i pull requesty są mile widziane; zasady, testy i wymóg niewklejania fałszywych podglądów opisuje `CONTRIBUTING.md`.
