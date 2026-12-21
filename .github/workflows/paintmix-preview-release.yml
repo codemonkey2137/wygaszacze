@@ -1,0 +1,60 @@
+name: PaintMixSaver experimental release
+on:
+  workflow_dispatch:
+  push:
+    branches: ['main']
+    paths: ['.github/workflows/paintmix-preview-release.yml']
+permissions:
+  contents: write
+  actions: read
+jobs:
+  publish-tested-preview:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check that the release does not already exist
+        id: existing
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view paintmix-v0.1.0 --repo "${GITHUB_REPOSITORY}" >/dev/null 2>&1; then
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Download the tested Windows artifact
+        if: steps.existing.outputs.publish == 'true'
+        uses: actions/download-artifact@v4
+        with:
+          name: PaintMixSaver-Windows-x64
+          run-id: 50876417844
+          github-token: ${{ github.token }}
+          path: release
+      - name: Verify the exact SCR digest
+        if: steps.existing.outputs.publish == 'true'
+        run: |
+          scr=$(find release -type f -name PaintMixSaver.scr -print -quit)
+          sums=$(find release -type f -name SHA256SUMS.txt -print -quit)
+          test -n "$scr" && test -n "$sums"
+          mkdir -p assets
+          cp "$scr" assets/
+          cp "$sums" assets/
+          cd assets
+          sha256sum --check SHA256SUMS.txt
+      - name: Publish scoped prerelease without changing global latest
+        if: steps.existing.outputs.publish == 'true'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: paintmix-v0.1.0
+          target_commitish: 36aa399d6caca7d5bf388d44af995e80ae2f1928
+          name: PaintMixSaver 0.1.0 — experimental
+          prerelease: true
+          make_latest: false
+          fail_on_unmatched_files: true
+          body: |
+            Experimental D3D11 impasto screensaver. Native Windows compilation,
+            D3D compute smoke test and independent CPU reference tests passed.
+            Physical GPU performance, long-duration behavior, and full 3D paint
+            adhesion and photorealism are not validated. Verify SHA256 before use.
+          files: |
+            assets/PaintMixSaver.scr
+            assets/SHA256SUMS.txt
