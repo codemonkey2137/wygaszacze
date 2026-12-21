@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="MateriumClock — prawdziwe podglądy z referencyjnej symulacji CPU">
+<meta name="theme-color" content="#0b0c0f"><title>MateriumClock — podglądy CPU</title>
+<style>
+*{box-sizing:border-box}html{background:#0b0c0f;color:#eee;font:16px/1.5 system-ui,sans-serif}body{margin:0}main{width:min(980px,100%);margin:auto;padding:16px}h1{font-size:clamp(26px,6vw,48px);margin:.2em 0}.note{color:#b9bbc2}label{display:block;font-weight:700;margin:18px 0 6px}select,button{font:inherit;color:inherit;background:#1a1d23;border:1px solid #555b66;border-radius:8px;min-height:44px;padding:8px 12px}select{width:min(100%,520px)}button{cursor:pointer;margin-left:6px}button:focus-visible,select:focus-visible{outline:2px solid #fff;outline-offset:3px}.stage{margin-top:16px;background:#000;border:1px solid #343943;border-radius:10px;overflow:hidden;min-height:180px;display:grid;place-items:center}.stage img{display:block;width:100%;height:auto;max-height:70dvh;object-fit:contain;image-rendering:auto}.row{display:flex;flex-wrap:wrap;gap:8px;align-items:end}.row>div{flex:1;min-width:220px}a{color:#a9d8ff}#status{min-height:1.6em;color:#c5cad3}@media(max-width:360px){main{padding:10px}button{margin:0;flex:1}.row{align-items:stretch}}
+</style>
+</head>
+<body><main>
+<h1>MateriumClock</h1>
+<p class="note">To są GIF-y zapisane przez <code>reference/make_preview.py</code> z rzeczywistego przebiegu referencji CPU. Nie nagranie pliku SCR i nie dekoracyjny render.</p>
+<div class="row"><div><label for="mode">Materiał</label><select id="mode"></select></div><button id="restart" type="button">Od początku</button></div>
+<div class="stage"><img id="view" alt="Podgląd materiału" width="240" height="135"></div>
+<p id="status" role="status" aria-live="polite"></p>
+<p><a href="../README.md">Dokumentacja i fizyka</a></p>
+</main>
+<script>
+'use strict';
+const modes=[['ferrofluid','Ferrofluid'],['gallium','Gal / ciekły metal'],['honey','Miód / smoła'],['sand-snow','Piasek kinetyczny / śnieg'],['gel','Żel / galareta'],['molten-glass','Topione szkło'],['soap-foam','Piana mydlana'],['oobleck','Oobleck'],['lava','Lawa z skorupą'],['crystals','Płatki śniegu / kryształy'],['electric','Wyładowania elektryczne'],['silk','Tkanina / jedwab']];
+const select=document.getElementById('mode'),img=document.getElementById('view'),status=document.getElementById('status');
+for(const [id,name] of modes)select.add(new Option(name,id));
+function show(){const id=select.value||modes[0][0],entry=modes.find(x=>x[0]===id)||modes[0];img.alt='MateriumClock — '+entry[1];img.src='../docs/previews/'+entry[0]+'.gif?restart='+Date.now();status.textContent=entry[1]+' · referencja CPU 160×90, GIF 240×135';history.replaceState(null,'','?material='+encodeURIComponent(entry[0]));}
+select.addEventListener('change',show);document.getElementById('restart').addEventListener('click',show);
+const q=new URLSearchParams(location.search).get('material');if(modes.some(x=>x[0]===q))select.value=q;show();
+</script></body></html>

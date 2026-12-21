@@ -1,0 +1,71 @@
+name: build
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows-release:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Python 3.12 + pip cache
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: reference/requirements.txt
+
+      - name: Install preview dependencies
+        run: python -m pip install -r reference/requirements.txt
+
+      - name: Validate CPU reference and regenerate previews
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force out | Out-Null
+          python reference/make_preview.py *>&1 | Tee-Object -FilePath out/reference.log
+
+      - name: Configure CMake
+        shell: pwsh
+        run: cmake -S . -B build -A x64 *>&1 | Tee-Object -FilePath out/cmake-configure.log
+
+      - name: Build Release
+        shell: pwsh
+        run: cmake --build build --config Release --parallel *>&1 | Tee-Object -FilePath out/build.log
+
+      - name: Package SCR and SHA256
+        shell: pwsh
+        run: |
+          Copy-Item build\Release\MateriumClock.exe out\MateriumClock.scr
+          $h=(Get-FileHash out\MateriumClock.scr -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$h  MateriumClock.scr" | Set-Content -Encoding ascii out\SHA256SUMS.txt
+          Get-Content out\SHA256SUMS.txt
+
+      - name: Upload build and logs
+        uses: actions/upload-artifact@v4
+        with:
+          name: MateriumClock-win64
+          path: |
+            out/MateriumClock.scr
+            out/SHA256SUMS.txt
+            out/*.log
+          if-no-files-found: error
+
+      - name: Publish tagged release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            out/MateriumClock.scr
+            out/SHA256SUMS.txt
+          generate_release_notes: true
