@@ -21,7 +21,7 @@
 const modes=[['ferrofluid','Ferrofluid'],['gallium','Gal / ciekły metal'],['honey','Miód / smoła'],['sand-snow','Piasek kinetyczny / śnieg'],['gel','Żel / galareta'],['molten-glass','Topione szkło'],['soap-foam','Piana mydlana'],['oobleck','Oobleck'],['lava','Lawa z skorupą'],['crystals','Płatki śniegu / kryształy'],['electric','Wyładowania elektryczne'],['silk','Tkanina / jedwab']];
 const select=document.getElementById('mode'),img=document.getElementById('view'),status=document.getElementById('status');
 for(const [id,name] of modes)select.add(new Option(name,id));
-function show(){const id=select.value||modes[0][0],entry=modes.find(x=>x[0]===id)||modes[0];img.alt='MateriumClock — '+entry[1];img.src='../docs/previews/'+entry[0]+'.gif?restart='+Date.now();status.textContent=entry[1]+' · referencja CPU 160×90, GIF 240×135';history.replaceState(null,'','?material='+encodeURIComponent(entry[0]));}
-select.addEventListener('change',show);document.getElementById('restart').addEventListener('click',show);
+function show(){const id=select.value||modes[0][0],entry=modes.find(x=>x[0]===id)||modes[0];img.alt='MateriumClock — '+entry[1];img.src='../docs/previews/'+entry[0]+'.gif?restart='+Date.now();status.textContent=entry[1]+' · referencja CPU 160×90, GIF 240×135';if(location.protocol!=='file:'){try{history.replaceState(null,'','?material='+encodeURIComponent(entry[0]))}catch(e){console.warn('Nie można zaktualizować URL materiału',e)}}}
+img.addEventListener('error',()=>{status.textContent='Nie można wczytać GIF-a. Rozpakuj cały katalog MateriumClock wraz z docs/previews.'});select.addEventListener('change',show);document.getElementById('restart').addEventListener('click',show);
 const q=new URLSearchParams(location.search).get('material');if(modes.some(x=>x[0]===q))select.value=q;show();
 </script></body></html>
