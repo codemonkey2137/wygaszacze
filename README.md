@@ -9,3 +9,18 @@ Zegar na podartych skrawkach papieru, spalanie termochemiczne i symulacja płynu
 ## Chronolej XIX
 
 [Chronolej — płynny czas](Chronolej/README.md). Oryginalny podgląd HTML XIX.3 i wersja tapetowa; natywna wersja Windows XIX.2 pozostaje osobnym plikiem SCR do przesłania. Projekt Android znajduje się w repozytorium [Chronolej](https://github.com/codemonkey2137/Chronolej).
+
+## Galeria przeglądarkowa
+
+Pobierz repozytorium jako ZIP, rozpakuj i otwórz `index.html`. Lista działa bez serwera dla wbudowanych portów Ignis i Chronolej. Własny podgląd HTML z HTTPS można osadzić, jeśli host na to pozwala. `?saver=ignis` lub `?saver=chronolej` wybiera efekt; `?preview=URL` przyjmuje adres portu HTML albo rozpoznanego SCR. Przeglądarka nie wykonuje binariów Windows. Prywatne repozytorium nie udostępnia publicznych hotlinków; nie zmieniono jego widoczności.
+
+## Ignis — pliki i budowa
+
+- [Dokumentacja i ograniczenia](ignis/README.md), [zmiany 0.3](ignis/CHANGES_03.md), [podgląd HTML](ignis/preview.html).
+- C++20/D3D11: `ignis/main.cpp`, `ignis/simulation.hlsl`; referencja CPU: `ignis/reference.py`.
+- Na Windows uruchom `ignis/build.cmd` w konsoli x64 Visual Studio 2022. Wynik: `ignis/build/IgnisHorologium.scr`.
+- [GitHub Actions – Build Ignis SCR](https://github.com/codemonkey2137/wygaszacze/actions/workflows/ignis-build.yml) kompiluje i zapisuje artefakt `IgnisHorologium-win64` (po udanej budowie). Brak potwierdzenia działania na fizycznym Windows. Podgląd Canvas 2D jest uproszczonym portem numerycznym, nie nagraniem natywnego SCR.
+
+## Cosmic Lava
+
+[Dokumentacja projektu](CosmicLava/README.md). Podgląd webowy można dołączyć przez `catalog.json` po jego udostępnieniu.
