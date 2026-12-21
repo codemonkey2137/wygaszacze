@@ -1,0 +1,6 @@
+build/
+__pycache__/
+*.pyc
+*.log
+paint-selftest.txt
+paint-shader-error.txt
