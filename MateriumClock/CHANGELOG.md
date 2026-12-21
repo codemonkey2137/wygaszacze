@@ -6,6 +6,7 @@
 - HLSL jest kompilowany przez `fxc` podczas budowania, a gotowy bytecode jest osadzany w `.scr`; start wygaszacza nie uruchamia już kompilatora shaderów.
 - CI sprawdza komplet 15 plików CSO: `InitCS`, 12 × `SimCS`, `VSMain`, `PSMain`.
 - Usunięto zależność uruchomieniową od `d3dcompiler` i ostrzeżenia MSVC przy identyfikatorach kontrolek Win32.
+- Zweryfikowano pełny build Windows x64: 15/15 prekompilowanych shaderów, Release SCR i SHA256.
 
 ## 1.0.1 — 2026-12-21
 
