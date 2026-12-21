@@ -7,15 +7,69 @@ Eksperymentalne wygaszacze Windows (.scr) oraz ich niezależne podglądy przegl�
 
 | Nazwa | Miniatura / podgląd | Bezpośrednie pobranie |
 |---|---|---|
-| MateriumClock 1.0.2 | <img src="MateriumClock/docs/previews/ferrofluid.gif" width="160" alt="MateriumClock CPU preview"> | [MateriumClock.scr](https://github.com/codemonkey2137/wygaszacze/releases/download/materium-v1.0.2/MateriumClock.scr) |
+| MateriumClock 1.0.2 | [12 GIF-ów](#materiumclock--12-materiałów) | [MateriumClock.scr](https://github.com/codemonkey2137/wygaszacze/releases/download/materium-v1.0.2/MateriumClock.scr) |
 | Ignis Horologium 0.3 | podgląd: `ignis/preview.html` | [IgnisHorologium.scr](https://github.com/codemonkey2137/wygaszacze/releases/download/ignis-v0.3-310ff8df/IgnisHorologium.scr) |
-| Cosmic Lava 0.1 | <img src="CosmicLava/preview/cosmic_lava.gif" width="160" alt="Cosmic Lava CPU preview"> | [CosmicLava.scr](https://github.com/codemonkey2137/wygaszacze/releases/download/cosmic-lava-v0.1/CosmicLava.scr) |
+| Cosmic Lava 0.1 | [GIF](#cosmic-lava--kosmiczna-lampa) | brak SCR; [wydanie GIF](https://github.com/codemonkey2137/wygaszacze/releases/tag/cosmic-lava-v0.1) |
 | Chronolej XIX | podgląd: `Chronolej/index.html` | brak zweryfikowanego assetu SCR w Releases |
 | LiquidClock 1.5 | podgląd: `LiquidClock/web/index.html` | brak stałego, zweryfikowanego assetu SCR w Releases |
 | Łaciaty Zegar 1.0.0 | [żywy podgląd HTML](LaciatyZegar/web/index.html) | [LaciatyZegar.scr](https://github.com/codemonkey2137/wygaszacze/releases/download/laciaty-v1.0.0/LaciatyZegar.scr) |
 | MateriaLab | dokumentacja: `MateriaLab/README.md` | brak zweryfikowanego assetu SCR w Releases |
+| Nocturne 1954 | [GIF](#nocturne-1954--maszyna-do-pisania) | [TypewriterSaver.scr](https://github.com/codemonkey2137/wygaszacze/releases/download/typewriter-v0.1.0/TypewriterSaver.scr) |
+| PaintMixSaver | [GIF](#paintmixsaver--mieszanie-farb) | brak SCR w Releases |
 
 GIF-y oznaczone jako podgląd CPU nie są nagraniami plików `.scr`; pochodzą z referencji numerycznych danego projektu.
+
+## Galeria wszystkich animowanych GIF-ów
+
+15 animacji zapisanych w repozytorium. Wszystkie są osadzone bezpośrednio, bez zewnętrznego hostingu. Są to podglądy referencji CPU, nie nagrania natywnych wygaszaczy Windows.
+
+### MateriumClock — 12 materiałów
+
+[Dokumentacja](MateriumClock/README.md) · [Pobierz MateriumClock.scr](https://github.com/codemonkey2137/wygaszacze/releases/download/materium-v1.0.2/MateriumClock.scr)
+
+| Ferrofluid | Gal – ciekły metal |
+| --- | --- |
+| <img src="MateriumClock/docs/previews/ferrofluid.gif" width="320" alt="Ferrofluid"> | <img src="MateriumClock/docs/previews/gallium.gif" width="320" alt="Gal – ciekły metal"> |
+
+| Miód / smoła | Piasek / śnieg |
+| --- | --- |
+| <img src="MateriumClock/docs/previews/honey.gif" width="320" alt="Miód / smoła"> | <img src="MateriumClock/docs/previews/sand-snow.gif" width="320" alt="Piasek / śnieg"> |
+
+| Żel | Topione szkło |
+| --- | --- |
+| <img src="MateriumClock/docs/previews/gel.gif" width="320" alt="Żel"> | <img src="MateriumClock/docs/previews/molten-glass.gif" width="320" alt="Topione szkło"> |
+
+| Piana mydlana | Oobleck |
+| --- | --- |
+| <img src="MateriumClock/docs/previews/soap-foam.gif" width="320" alt="Piana mydlana"> | <img src="MateriumClock/docs/previews/oobleck.gif" width="320" alt="Oobleck"> |
+
+| Lawa | Kryształy |
+| --- | --- |
+| <img src="MateriumClock/docs/previews/lava.gif" width="320" alt="Lawa"> | <img src="MateriumClock/docs/previews/crystals.gif" width="320" alt="Kryształy"> |
+
+| Wyładowania | Jedwab |
+| --- | --- |
+| <img src="MateriumClock/docs/previews/electric.gif" width="320" alt="Wyładowania"> | <img src="MateriumClock/docs/previews/silk.gif" width="320" alt="Jedwab"> |
+
+### Cosmic Lava — kosmiczna lampa
+
+<img src="CosmicLava/preview/cosmic_lava.gif" width="400" alt="Cosmic Lava — symulacja CPU">
+
+[Dokumentacja](CosmicLava/README.md) · [Wydanie z GIF-em](https://github.com/codemonkey2137/wygaszacze/releases/tag/cosmic-lava-v0.1) — brak SCR w wydaniu.
+
+### Nocturne 1954 — maszyna do pisania
+
+<img src="TypewriterSaver/docs/previews/typewriter.gif" width="640" alt="Maszyna do pisania — symulacja CPU">
+
+[Dokumentacja](TypewriterSaver/README.md) · [Pobierz TypewriterSaver.scr](https://github.com/codemonkey2137/wygaszacze/releases/download/typewriter-v0.1.0/TypewriterSaver.scr)
+
+### PaintMixSaver — mieszanie farb
+
+<img src="PaintMixSaver/docs/previews/paint-mixing.gif" width="640" alt="Mieszanie farb — symulacja CPU">
+
+[Dokumentacja](PaintMixSaver/README.md) · [Status budowy](https://github.com/codemonkey2137/wygaszacze/actions/workflows/paintmix.yml) — brak SCR w wydaniach.
+
+Pozostałe projekty mają podglądy HTML lub dokumentację, ale w bieżącym drzewie nie ma ich plików GIF.
 
 ## Ignis Horologium 0.3
 
@@ -52,11 +106,11 @@ Repozytorium pozostaje prywatne. Linki do SCR w Releases wymagają uprawnień, p
 
 Szklana kolumna, konwekcja wosku, nierecyproczne sprzężenie faz, odd viscosity, ukryte ciała z soczewkowaniem i pamięć kształtu FENE-P.
 
-[**Pobierz CosmicLava.scr (Windows x64)**](https://github.com/codemonkey2137/wygaszacze/releases/download/cosmic-lava-v0.1/CosmicLava.scr) · [Kompilacja i status](https://github.com/codemonkey2137/wygaszacze/actions/workflows/cosmic-lava-build.yml) · [Dokumentacja i kod](CosmicLava/README.md)
+**Brak gotowego CosmicLava.scr w Releases** · [Kompilacja i status](https://github.com/codemonkey2137/wygaszacze/actions/workflows/cosmic-lava-build.yml) · [Dokumentacja i kod](CosmicLava/README.md)
 
-![Cosmic Lava — rzeczywisty przebieg referencji CPU, 15 s](CosmicLava/preview/cosmic_lava.gif)
+[Animowany podgląd CPU](#cosmic-lava--kosmiczna-lampa)
 
-Plik SCR i animowany GIF pojawiają się po udanym przebiegu GitHub Actions. GIF to 300 obliczonych klatek referencji CPU, nie nagranie Windows. [Pomiary wcześniejszej referencji](CosmicLava/measurements.json). Wersja eksperymentalna; wydajność GPU i czytelność .cc niezweryfikowane.
+GIF jest już dostępny; kompilacja SCR nie dostarczyła assetu w Releases. GIF to 300 obliczonych klatek referencji CPU, nie nagranie Windows. [Pomiary wcześniejszej referencji](CosmicLava/measurements.json). Wersja eksperymentalna; wydajność GPU i czytelność .cc niezweryfikowane.
 
 ## LiquidClock 1.5 — Optical Emulsion
 
@@ -75,6 +129,6 @@ Windows SCR jest wynikiem pomyślnej kompilacji, nie gotowym plikiem w repozytor
 
 [**Pobierz TypewriterSaver.scr**](https://github.com/codemonkey2137/wygaszacze/releases/download/typewriter-v0.1.0/TypewriterSaver.scr) · [SHA256](https://github.com/codemonkey2137/wygaszacze/releases/download/typewriter-v0.1.0/SHA256SUMS.txt) · [Dokumentacja i źródła](TypewriterSaver/README.md) · [Status CI](https://github.com/codemonkey2137/wygaszacze/actions/workflows/typewriter-build.yml)
 
-<img src="TypewriterSaver/docs/previews/typewriter.gif" width="480" alt="Maszyna do pisania — referencja CPU">
+[Animowany podgląd CPU](#nocturne-1954--maszyna-do-pisania)
 
-Podgląd z referencyjnej symulacji CPU, nie nagranie .scr. Plik GIF i SCR pojawią się po pomyślnym CI. Model przekrojowy, nie fotorealizm 3D.
+Podgląd z referencyjnej symulacji CPU, nie nagranie .scr. Pliki GIF i SCR są dostępne. Model przekrojowy, nie fotorealizm 3D.
