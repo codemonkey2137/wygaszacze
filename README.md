@@ -4,7 +4,7 @@ Eksperymentalne wygaszacze Windows (.scr) oraz ich niezależne podglądy przegl�
 
 ## Ignis Horologium 0.3
 
-Zegar na podartych skrawkach papieru, spalanie termochemiczne i symulacja płynu. Wersja badawcza; nie jest jeszcze zweryfikowana na Windows. Podgląd HTML nie wykonuje plików SCR.
+Zegar na podartych skrawkach papieru, spalanie termochemiczne i symulacja płynu. Wersja badawcza; kompilacja Windows x64 i HLSL przeszła, uruchomienie na fizycznym Windows nie zostało sprawdzone. Podgląd HTML nie wykonuje plików SCR.
 
 ## Chronolej XIX
 
@@ -12,14 +12,14 @@ Zegar na podartych skrawkach papieru, spalanie termochemiczne i symulacja płynu
 
 ## Galeria przeglądarkowa
 
-Pobierz repozytorium jako ZIP, rozpakuj i otwórz `index.html`. Lista działa bez serwera dla wbudowanych portów Ignis i Chronolej. Własny podgląd HTML z HTTPS można osadzić, jeśli host na to pozwala. `?saver=ignis` lub `?saver=chronolej` wybiera efekt; `?preview=URL` przyjmuje adres portu HTML albo rozpoznanego SCR. Przeglądarka nie wykonuje binariów Windows. Prywatne repozytorium nie udostępnia publicznych hotlinków; nie zmieniono jego widoczności.
+Pobierz repozytorium jako ZIP, rozpakuj i otwórz `index.html`. Lista działa bez serwera dla wbudowanych portów Ignis, Chronolej i LiquidClock. Własny podgląd HTML z HTTPS można osadzić, jeśli host na to pozwala. `?saver=ignis`, `?saver=chronolej` lub `?saver=liquidclock` wybiera efekt; `?preview=URL` przyjmuje adres portu HTML albo rozpoznanego SCR. Przeglądarka nie wykonuje binariów Windows. Prywatne repozytorium nie udostępnia publicznych hotlinków; nie zmieniono jego widoczności.
 
 ## Ignis — pliki i budowa
 
 - [Dokumentacja i ograniczenia](ignis/README.md), [zmiany 0.3](ignis/CHANGES_03.md), [podgląd HTML](ignis/preview.html).
 - C++20/D3D11: `ignis/main.cpp`, `ignis/simulation.hlsl`; referencja CPU: `ignis/reference.py`.
 - Na Windows uruchom `ignis/build.cmd` w konsoli x64 Visual Studio 2022. Wynik: `ignis/build/IgnisHorologium.scr`.
-- [GitHub Actions – Build Ignis SCR](https://github.com/codemonkey2137/wygaszacze/actions/workflows/ignis-build.yml) kompiluje i zapisuje artefakt `IgnisHorologium-win64` (po udanej budowie). Brak potwierdzenia działania na fizycznym Windows. Podgląd Canvas 2D jest uproszczonym portem numerycznym, nie nagraniem natywnego SCR.
+- [GitHub Actions – Build Ignis SCR](https://github.com/codemonkey2137/wygaszacze/actions/workflows/ignis-build.yml) kompiluje i zapisuje artefakt `IgnisHorologium-win64` (po udanej budowie). [Pierwszy zweryfikowany artefakt Windows x64](https://github.com/codemonkey2137/wygaszacze/actions/runs/50803571448/artifacts/17437654646), [wydania SCR](https://github.com/codemonkey2137/wygaszacze/releases). Brak potwierdzenia działania na fizycznym Windows. Podgląd Canvas 2D jest uproszczonym portem numerycznym, nie nagraniem natywnego SCR.
 
 ## Cosmic Lava
 
