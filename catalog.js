@@ -52,11 +52,10 @@ window.SAVER_CATALOG = [
     "kind": "gif",
     "preview": "CosmicLava/preview/cosmic_lava.gif",
     "docs": "CosmicLava/README.md",
-    "scr": "https://github.com/codemonkey2137/wygaszacze/releases/download/cosmic-lava-v0.1/CosmicLava.scr",
     "aliases": [
       "cosmiclava.scr"
     ],
-    "note": "Rzeczywisty GIF z referencji CPU; nie wykonanie SCR."
+    "note": "Rzeczywisty GIF z referencji CPU; wydanie v0.1 nie zawiera pliku SCR."
   },
   {
     "id": "laciatyzegar",
@@ -91,5 +90,28 @@ window.SAVER_CATALOG = [
       "silk.scr"
     ],
     "note": "Projekt natywny; brak osobnego portu HTML i potwierdzonego wydania binarnego."
+  },
+  {
+    "id": "typewriter",
+    "title": "TypewriterSaver — maszyna do pisania",
+    "kind": "gif",
+    "preview": "TypewriterSaver/docs/previews/typewriter.gif",
+    "docs": "TypewriterSaver/README.md",
+    "scr": "https://github.com/codemonkey2137/wygaszacze/releases/download/typewriter-v0.1.0/TypewriterSaver.scr",
+    "aliases": [
+      "typewritersaver.scr"
+    ],
+    "note": "Nagranie referencji CPU; natywny SCR dostępny w wydaniu."
+  },
+  {
+    "id": "paintmix",
+    "title": "PaintMixSaver — mieszanie farb impasto",
+    "kind": "gif",
+    "preview": "PaintMixSaver/docs/previews/paint-mixing.gif",
+    "docs": "PaintMixSaver/README.md",
+    "aliases": [
+      "paintmixsaver.scr"
+    ],
+    "note": "Nagranie referencji CPU; natywny SCR w artefaktach udanej kompilacji GitHub Actions."
   }
 ];
