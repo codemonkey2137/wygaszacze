@@ -1,7 +1,6 @@
 #include <windows.h>
 #include <shellapi.h>
 #include <d3d11.h>
-#include <d3dcompiler.h>
 #include <dxgi.h>
 #include <wrl/client.h>
 
@@ -127,24 +126,6 @@ bool SaveSettings(const Settings& s) {
     return ok;
 }
 
-ComPtr<ID3DBlob> Compile(const char* source, std::size_t size, const char* sourceName, const char* entry, const char* profile) {
-    UINT flags = D3DCOMPILE_ENABLE_STRICTNESS;
-#ifdef _DEBUG
-    flags |= D3DCOMPILE_DEBUG | D3DCOMPILE_SKIP_OPTIMIZATION;
-#else
-    flags |= D3DCOMPILE_OPTIMIZATION_LEVEL1;
-#endif
-    ComPtr<ID3DBlob> code, errors;
-    HRESULT hr = D3DCompile(source, size, sourceName, nullptr, nullptr, entry, profile, flags, 0, &code, &errors);
-    if (FAILED(hr)) {
-        if (errors && errors->GetBufferPointer()) {
-            OutputDebugStringA(static_cast<const char*>(errors->GetBufferPointer()));
-        }
-        ThrowHr(hr, entry);
-    }
-    return code;
-}
-
 class Renderer {
 public:
     Renderer(HWND hwnd, Settings settings) : hwnd_(hwnd), settings_(settings) {
@@ -228,7 +209,7 @@ private:
     ComPtr<IDXGISwapChain> swap_;
     ComPtr<ID3D11RenderTargetView> rtv_;
     ComPtr<ID3D11ComputeShader> initCS_;
-    ComPtr<ID3D11ComputeShader> simCS_;
+    std::array<ComPtr<ID3D11ComputeShader>,12> simCS_;
     ComPtr<ID3D11VertexShader> vs_;
     ComPtr<ID3D11PixelShader> ps_;
     ComPtr<ID3D11Buffer> cb_;
@@ -283,14 +264,22 @@ private:
     }
 
     void CreateShaders() {
-        auto init = Compile(materium_shaders::sim, materium_shaders::sim_size, "sim.hlsl", "InitCS", "cs_5_0");
-        auto sim = Compile(materium_shaders::sim, materium_shaders::sim_size, "sim.hlsl", "SimCS", "cs_5_0");
-        auto vs = Compile(materium_shaders::render, materium_shaders::render_size, "render.hlsl", "VSMain", "vs_5_0");
-        auto ps = Compile(materium_shaders::render, materium_shaders::render_size, "render.hlsl", "PSMain", "ps_5_0");
-        CheckHr(device_->CreateComputeShader(init->GetBufferPointer(), init->GetBufferSize(), nullptr, &initCS_), "CreateComputeShader InitCS");
-        CheckHr(device_->CreateComputeShader(sim->GetBufferPointer(), sim->GetBufferSize(), nullptr, &simCS_), "CreateComputeShader SimCS");
-        CheckHr(device_->CreateVertexShader(vs->GetBufferPointer(), vs->GetBufferSize(), nullptr, &vs_), "CreateVertexShader");
-        CheckHr(device_->CreatePixelShader(ps->GetBufferPointer(), ps->GetBufferSize(), nullptr, &ps_), "CreatePixelShader");
+        CheckHr(device_->CreateComputeShader(materium_shaders::init_cs, materium_shaders::init_cs_size, nullptr, &initCS_), "CreateComputeShader InitCS");
+        constexpr std::array<const unsigned char*,12> blobs = {
+            materium_shaders::sim_cs_0, materium_shaders::sim_cs_1, materium_shaders::sim_cs_2, materium_shaders::sim_cs_3,
+            materium_shaders::sim_cs_4, materium_shaders::sim_cs_5, materium_shaders::sim_cs_6, materium_shaders::sim_cs_7,
+            materium_shaders::sim_cs_8, materium_shaders::sim_cs_9, materium_shaders::sim_cs_10, materium_shaders::sim_cs_11
+        };
+        constexpr std::array<std::size_t,12> sizes = {
+            materium_shaders::sim_cs_0_size, materium_shaders::sim_cs_1_size, materium_shaders::sim_cs_2_size, materium_shaders::sim_cs_3_size,
+            materium_shaders::sim_cs_4_size, materium_shaders::sim_cs_5_size, materium_shaders::sim_cs_6_size, materium_shaders::sim_cs_7_size,
+            materium_shaders::sim_cs_8_size, materium_shaders::sim_cs_9_size, materium_shaders::sim_cs_10_size, materium_shaders::sim_cs_11_size
+        };
+        for (std::size_t i=0; i<simCS_.size(); ++i) {
+            CheckHr(device_->CreateComputeShader(blobs[i], sizes[i], nullptr, &simCS_[i]), "CreateComputeShader material");
+        }
+        CheckHr(device_->CreateVertexShader(materium_shaders::vs_main, materium_shaders::vs_main_size, nullptr, &vs_), "CreateVertexShader");
+        CheckHr(device_->CreatePixelShader(materium_shaders::ps_main, materium_shaders::ps_main_size, nullptr, &ps_), "CreatePixelShader");
     }
 
     void CreateConstantBuffer() {
@@ -374,7 +363,7 @@ private:
         ID3D11Buffer* cb = cb_.Get();
         ID3D11ShaderResourceView* srv = simSrv_[current_].Get();
         ID3D11UnorderedAccessView* uav = simUav_[next].Get();
-        context_->CSSetShader(simCS_.Get(), nullptr, 0);
+        context_->CSSetShader(simCS_[effectiveMode_].Get(), nullptr, 0);
         context_->CSSetConstantBuffers(0, 1, &cb);
         context_->CSSetShaderResources(0, 1, &srv);
         context_->CSSetUnorderedAccessViews(0, 1, &uav, nullptr);
@@ -507,27 +496,27 @@ LRESULT CALLBACK ConfigWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam
                                   CLIP_DEFAULT_PRECIS,CLEARTYPE_QUALITY,DEFAULT_PITCH|FF_DONTCARE,L"Segoe UI");
         CreateWindowW(L"STATIC", L"Materiał", WS_CHILD|WS_VISIBLE, 18,18,120,22, hwnd,nullptr,nullptr,nullptr);
         HWND mat = CreateWindowW(L"COMBOBOX", nullptr, WS_CHILD|WS_VISIBLE|WS_TABSTOP|CBS_DROPDOWNLIST|WS_VSCROLL,
-                                 18,42,364,300, hwnd,reinterpret_cast<HMENU>(ID_MATERIAL),nullptr,nullptr);
+                                 18,42,364,300, hwnd,reinterpret_cast<HMENU>(static_cast<INT_PTR>(ID_MATERIAL)),nullptr,nullptr);
         for (auto* name : kMaterialNames) SendMessageW(mat, CB_ADDSTRING, 0, reinterpret_cast<LPARAM>(name));
         SendMessageW(mat, CB_SETCURSEL, state->settings.material, 0);
 
         CreateWindowW(L"STATIC", L"Jakość symulacji", WS_CHILD|WS_VISIBLE, 18,82,160,22, hwnd,nullptr,nullptr,nullptr);
         HWND qual = CreateWindowW(L"COMBOBOX", nullptr, WS_CHILD|WS_VISIBLE|WS_TABSTOP|CBS_DROPDOWNLIST,
-                                  18,106,364,180, hwnd,reinterpret_cast<HMENU>(ID_QUALITY),nullptr,nullptr);
+                                  18,106,364,180, hwnd,reinterpret_cast<HMENU>(static_cast<INT_PTR>(ID_QUALITY)),nullptr,nullptr);
         for (auto* name : kQualityNames) SendMessageW(qual, CB_ADDSTRING, 0, reinterpret_cast<LPARAM>(name));
         SendMessageW(qual, CB_SETCURSEL, state->settings.quality, 0);
 
         HWND calm = CreateWindowW(L"BUTTON", L"Tryb spokojny — mniej błysków i słabsze impulsy",
                                   WS_CHILD|WS_VISIBLE|WS_TABSTOP|BS_AUTOCHECKBOX,18,150,364,28,
-                                  hwnd,reinterpret_cast<HMENU>(ID_CALM),nullptr,nullptr);
+                                  hwnd,reinterpret_cast<HMENU>(static_cast<INT_PTR>(ID_CALM)),nullptr,nullptr);
         SendMessageW(calm, BM_SETCHECK, state->settings.calm ? BST_CHECKED : BST_UNCHECKED, 0);
 
         CreateWindowW(L"STATIC", L"Ustawienia zapisują się w HKCU\\Software\\MateriumClock.",
                       WS_CHILD|WS_VISIBLE,18,190,364,38,hwnd,nullptr,nullptr,nullptr);
         CreateWindowW(L"BUTTON", L"Zapisz", WS_CHILD|WS_VISIBLE|WS_TABSTOP|BS_DEFPUSHBUTTON,
-                      206,236,84,38,hwnd,reinterpret_cast<HMENU>(IDOK),nullptr,nullptr);
+                      206,236,84,38,hwnd,reinterpret_cast<HMENU>(static_cast<INT_PTR>(IDOK)),nullptr,nullptr);
         CreateWindowW(L"BUTTON", L"Anuluj", WS_CHILD|WS_VISIBLE|WS_TABSTOP,
-                      298,236,84,38,hwnd,reinterpret_cast<HMENU>(IDCANCEL),nullptr,nullptr);
+                      298,236,84,38,hwnd,reinterpret_cast<HMENU>(static_cast<INT_PTR>(IDCANCEL)),nullptr,nullptr);
         ApplyFont(hwnd,state->font);
         CenterWindow(hwnd,state->owner);
         return 0;

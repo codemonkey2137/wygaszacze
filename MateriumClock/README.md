@@ -38,6 +38,7 @@ Parametry programu:
 - Zalecany aktualny sterownik GPU producenta.
 - Sprzętowy D3D11 jest używany w pierwszej kolejności; WARP jest awaryjnym fallbackiem i może być wyraźnie wolniejszy.
 - Tryb `Ultra` używa siatki 512×512 RGBA16F; dla słabszego GPU zalecany jest 256×256.
+- Shadery są prekompilowane podczas budowania i osadzone jako bytecode D3D11; `.scr` nie uruchamia `fxc` ani `D3DCompile` przy starcie.
 
 ## Fizyka
 
@@ -78,7 +79,7 @@ Klucze rejestru użytkownika:
 
 ## Budowanie ze źródeł
 
-Wymagane: Visual Studio 2022 z **Desktop development with C++**, CMake 3.24+ i Python 3.
+Wymagane: Visual Studio 2022 z **Desktop development with C++**, Windows 10/11 SDK zawierający `fxc.exe`, CMake 3.24+ i Python 3.
 
 ```powershell
 git clone https://github.com/USER/REPO.git
@@ -102,7 +103,7 @@ py -m pip install -r reference\requirements.txt
 py reference\make_preview.py
 ```
 
-`shaders/*.hlsl` są w czasie budowy osadzane w `.exe/.scr` przez `scripts/embed_shaders.py`, więc wydany `MateriumClock.scr` nie potrzebuje osobnych plików shaderów.
+CMake kompiluje `InitCS`, **12 osobnych wariantów `SimCS`** (`MATERIAL_MODE=0..11`), `VSMain` i `PSMain` przez `fxc /O1`. `scripts/embed_shaders.py` osadza gotowy bytecode CSO w `.exe/.scr`, więc wydany `MateriumClock.scr` nie potrzebuje osobnych plików shaderów ani kompilatora HLSL przy uruchomieniu.
 
 ## Ostrzeżenia
 

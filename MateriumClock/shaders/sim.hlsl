@@ -203,6 +203,10 @@ void InitCS(uint3 id : SV_DispatchThreadID)
     gOut[id.xy] = q;
 }
 
+#ifndef MATERIAL_MODE
+#define MATERIAL_MODE 0
+#endif
+
 [numthreads(8,8,1)]
 void SimCS(uint3 id : SV_DispatchThreadID)
 {
@@ -222,7 +226,7 @@ void SimCS(uint3 id : SV_DispatchThreadID)
     float clock = ClockMask(uv);
     float calm = lerp(1.0,0.46,saturate(gCalm));
 
-    if (gMode == 0)
+#if MATERIAL_MODE == 0
     {
         // Reduced Cahn-Hilliard: nabla2 f'(c) - kappa nabla4 c.
         float lapR = LapX(ip+int2(1,0));
@@ -238,7 +242,7 @@ void SimCS(uint3 id : SV_DispatchThreadID)
         c += gDt * (0.52*phaseFlux + 0.018*(clock-c) + 0.006*saturate(b2*0.04)*(1.0-c));
         a = saturate(0.96*a + 0.04*saturate(length(gradB)*8.0));
     }
-    else if (gMode == 1)
+#elif MATERIAL_MODE == 1
     {
         float oxide = saturate(a);
         float mobility = 1.0/(1.0+10.0*oxide);
@@ -250,7 +254,7 @@ void SimCS(uint3 id : SV_DispatchThreadID)
         float interfaceAmt = saturate(length(gradC)*6.0);
         a += gDt*(0.13*interfaceAmt*(1.0-a)-0.012*a);
     }
-    else if (gMode == 2)
+#elif MATERIAL_MODE == 2
     {
         float temp = saturate(a);
         float eta = exp(3.2*(1.0-temp));
@@ -262,7 +266,7 @@ void SimCS(uint3 id : SV_DispatchThreadID)
         v *= exp(-gDt*(0.8+0.55*eta));
         a += gDt*(0.07*(0.56-a) + 0.035*lapA);
     }
-    else if (gMode == 3)
+#elif MATERIAL_MODE == 3
     {
         float edge = EdgeMask(uv);
         float2 slope = gradC * float2(gResolution.x/gResolution.y,1.0);
@@ -273,7 +277,7 @@ void SimCS(uint3 id : SV_DispatchThreadID)
         a += gDt*(0.90*clock*(1.0-a)-0.05*a + 0.06*lapA);
         v = float2(0,0);
     }
-    else if (gMode == 4)
+#elif MATERIAL_MODE == 4
     {
         float u = c;
         float vel = a;
@@ -286,7 +290,7 @@ void SimCS(uint3 id : SV_DispatchThreadID)
         c = u; a = vel;
         v = float2(0,0);
     }
-    else if (gMode == 5)
+#elif MATERIAL_MODE == 5
     {
         float edge = EdgeMask(uv);
         float temp = saturate(a);
@@ -297,7 +301,7 @@ void SimCS(uint3 id : SV_DispatchThreadID)
         c += gDt*(0.15*mobility*lapC - 0.38*clock + 0.24*edge);
         a += gDt*(0.10*lapA - 0.055*(a-0.28) + 0.18*edge*(0.9-a));
     }
-    else if (gMode == 6)
+#elif MATERIAL_MODE == 6
     {
         float edge = EdgeMask(uv);
         float local = c*(1.0-c)*(1.0-2.0*c);
@@ -306,7 +310,7 @@ void SimCS(uint3 id : SV_DispatchThreadID)
         a = saturate(a);
         v = float2(0,0);
     }
-    else if (gMode == 7)
+#elif MATERIAL_MODE == 7
     {
         float drive = sin(gTime*2.0*PI*7.0)*clock*calm;
         float shear = length(gradC)*10.0 + length(v)*4.0;
@@ -317,7 +321,7 @@ void SimCS(uint3 id : SV_DispatchThreadID)
         c += gDt*(0.13*lapC + 0.52*drive - 0.15*(c-0.42));
         a = lerp(a,jam,saturate(gDt*6.0));
     }
-    else if (gMode == 8)
+#elif MATERIAL_MODE == 8
     {
         float edge = EdgeMask(uv);
         float temp = saturate(a);
@@ -327,7 +331,7 @@ void SimCS(uint3 id : SV_DispatchThreadID)
         c += gDt*mobility*(0.18*lapC - 0.08*(c-0.60));
         a += gDt*(0.10*lapA - 0.045*(a-0.24) + 0.75*edge*(1.0-a)*calm);
     }
-    else if (gMode == 9)
+#elif MATERIAL_MODE == 9
     {
         float phi = saturate(c);
         float sup = saturate(a);
@@ -341,7 +345,7 @@ void SimCS(uint3 id : SV_DispatchThreadID)
         sup += gDt*(0.22*lapA - 0.44*max(dphi,0.0));
         c = saturate(phi); a = saturate(sup); v = float2(0,0);
     }
-    else if (gMode == 10)
+#elif MATERIAL_MODE == 10
     {
         float edge = EdgeMask(uv);
         float potential = a;
@@ -357,7 +361,7 @@ void SimCS(uint3 id : SV_DispatchThreadID)
         a = saturate(potential);
         v = float2(0,0);
     }
-    else
+#else
     {
         float h = c;
         float vel = a;
@@ -370,6 +374,7 @@ void SimCS(uint3 id : SV_DispatchThreadID)
         h += gDt*vel;
         c = h; a = vel; v = float2(0,0);
     }
+#endif
 
     c = clamp(c,-0.20,1.20);
     a = clamp(a,-1.50,1.50);

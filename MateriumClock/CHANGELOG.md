@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.2 — 2026-12-21
+
+- `SimCS` jest kompilowany osobno dla 12 materiałów przez `MATERIAL_MODE`, zamiast jako jeden monolityczny shader z 12 gałęziami.
+- HLSL jest kompilowany przez `fxc` podczas budowania, a gotowy bytecode jest osadzany w `.scr`; start wygaszacza nie uruchamia już kompilatora shaderów.
+- CI sprawdza komplet 15 plików CSO: `InitCS`, 12 × `SimCS`, `VSMain`, `PSMain`.
+- Usunięto zależność uruchomieniową od `d3dcompiler` i ostrzeżenia MSVC przy identyfikatorach kontrolek Win32.
+
 ## 1.0.1 — 2026-12-21
 
 - Ograniczono koszt kompilacji HLSL przy starcie z poziomu O3 do O1.

@@ -43,22 +43,15 @@ jobs:
         shell: pwsh
         run: cmake --build build --config Release --parallel *>&1 | Tee-Object -FilePath out/build.log
 
-      - name: Validate HLSL shader entries
+      - name: Verify precompiled HLSL pack
         shell: pwsh
         run: |
-          $fxc=Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\x64\fxc.exe" -ErrorAction SilentlyContinue | Sort-Object FullName -Descending | Select-Object -First 1
-          if (-not $fxc) { throw 'fxc.exe from Windows SDK not found' }
-          New-Item -ItemType Directory -Force out\shader-check | Out-Null
-          function Invoke-Fxc([string]$name,[string[]]$argv) {
-            Write-Host "Compiling $name"
-            $proc=Start-Process -FilePath $fxc.FullName -ArgumentList $argv -NoNewWindow -PassThru
-            if (-not $proc.WaitForExit(45000)) { try { $proc.Kill() } catch {}; throw "fxc timeout: $name" }
-            if ($proc.ExitCode -ne 0) { throw "fxc failed ($($proc.ExitCode)): $name" }
+          $files=@(Get-ChildItem build\generated\shaders\*.cso -File)
+          if ($files.Count -ne 15) { throw "Expected 15 precompiled shaders, got $($files.Count)" }
+          foreach ($file in $files) {
+            if ($file.Length -lt 64) { throw "Shader bytecode too small: $($file.Name)" }
+            Write-Host "$($file.Name) $($file.Length) B"
           }
-          Invoke-Fxc 'InitCS' @('/nologo','/Od','/T','cs_5_0','/E','InitCS','/Fo','out\shader-check\init.cso','shaders\sim.hlsl')
-          Invoke-Fxc 'SimCS'  @('/nologo','/Od','/T','cs_5_0','/E','SimCS','/Fo','out\shader-check\sim.cso','shaders\sim.hlsl')
-          Invoke-Fxc 'VSMain' @('/nologo','/Od','/T','vs_5_0','/E','VSMain','/Fo','out\shader-check\vs.cso','shaders\render.hlsl')
-          Invoke-Fxc 'PSMain' @('/nologo','/Od','/T','ps_5_0','/E','PSMain','/Fo','out\shader-check\ps.cso','shaders\render.hlsl')
 
       - name: Package SCR and SHA256
         shell: pwsh
