@@ -90,6 +90,18 @@ jobs:
           & $fxc /nologo /T cs_5_0 /E CSMain /Fo trail-cs.cso MazeBallSaver\shaders\trail.hlsl
           if ($LASTEXITCODE -ne 0) { throw 'trail CS failed' }
 
+      - name: Commit extracted source and genuine CPU preview
+        if: steps.bootstrap.outputs.present == 'true' && github.ref == 'refs/heads/main'
+        shell: pwsh
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git rm -r .maze-ball-bootstrap
+          git add MazeBallSaver
+          git commit -m 'Import MazeBallSaver source and 50fps CPU preview [skip ci]'
+          git pull --rebase origin main
+          git push origin HEAD:main
+
       - name: Native physics self-test
         shell: pwsh
         run: |
@@ -105,17 +117,12 @@ jobs:
           "$h  MazeBallSaver.scr" | Set-Content -Encoding ascii MazeBallSaver\out\SHA256SUMS.txt
           Get-Content MazeBallSaver\out\SHA256SUMS.txt
 
-      - name: Commit verified project and create release tag
-        if: steps.bootstrap.outputs.present == 'true' && github.ref == 'refs/heads/main'
+      - name: Create verified release tag
+        if: github.ref == 'refs/heads/main'
         shell: pwsh
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git rm -r .maze-ball-bootstrap
-          git add MazeBallSaver
-          git commit -m 'Add MazeBallSaver 1.0.0 verified source and 50fps CPU preview [skip ci]'
-          git pull --rebase origin main
-          git push origin HEAD:main
           if (-not (git ls-remote --tags origin refs/tags/maze-ball-v1.0.0)) {
             git tag -a maze-ball-v1.0.0 -m 'MazeBallSaver 1.0.0'
             git push origin maze-ball-v1.0.0
