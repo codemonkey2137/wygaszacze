@@ -1,0 +1,15 @@
+cmake_minimum_required(VERSION 3.24)
+project(LaciatyZegar VERSION 1.0.0 LANGUAGES CXX)
+
+if(NOT WIN32)
+  message(FATAL_ERROR "LaciatyZegar.scr jest aplikacja Win32. Buduj na Windows.")
+endif()
+
+add_executable(LaciatyZegar WIN32 src/main.cpp)
+target_compile_features(LaciatyZegar PRIVATE cxx_std_20)
+target_compile_definitions(LaciatyZegar PRIVATE UNICODE _UNICODE NOMINMAX WIN32_LEAN_AND_MEAN)
+if(MSVC)
+  target_compile_options(LaciatyZegar PRIVATE /W4 /permissive- /EHsc /utf-8)
+endif()
+target_link_libraries(LaciatyZegar PRIVATE gdiplus user32 gdi32 advapi32 shell32)
+set_target_properties(LaciatyZegar PROPERTIES OUTPUT_NAME "LaciatyZegar")

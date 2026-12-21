@@ -1,0 +1,39 @@
+name: Build LaciatyZegar SCR
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure
+        run: cmake -S . -B build -A x64
+      - name: Build Release
+        run: cmake --build build --config Release --parallel
+      - name: Package
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force out | Out-Null
+          Copy-Item build\Release\LaciatyZegar.exe out\LaciatyZegar.scr
+          $h=(Get-FileHash out\LaciatyZegar.scr -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$h  LaciatyZegar.scr" | Set-Content -Encoding ascii out\SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LaciatyZegar-win64
+          path: |
+            out/LaciatyZegar.scr
+            out/SHA256SUMS.txt
+      - uses: softprops/action-gh-release@v2
+        if: startsWith(github.ref, 'refs/tags/v')
+        with:
+          files: |
+            out/LaciatyZegar.scr
+            out/SHA256SUMS.txt
+          generate_release_notes: true
