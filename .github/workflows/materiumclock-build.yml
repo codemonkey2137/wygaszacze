@@ -75,6 +75,21 @@ jobs:
         working-directory: MateriumClock
         run: cmake --build build --config Release --parallel *>&1 | Tee-Object -FilePath out\build.log
 
+      - name: Validate HLSL shader entries
+        shell: pwsh
+        run: |
+          $fxc=Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\x64\fxc.exe" -ErrorAction SilentlyContinue | Sort-Object FullName -Descending | Select-Object -First 1
+          if (-not $fxc) { throw 'fxc.exe from Windows SDK not found' }
+          New-Item -ItemType Directory -Force MateriumClock\out\shader-check | Out-Null
+          & $fxc.FullName /nologo /T cs_5_0 /E InitCS /Fo MateriumClock\out\shader-check\init.cso MateriumClock\shaders\sim.hlsl
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          & $fxc.FullName /nologo /T cs_5_0 /E SimCS /Fo MateriumClock\out\shader-check\sim.cso MateriumClock\shaders\sim.hlsl
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          & $fxc.FullName /nologo /T vs_5_0 /E VSMain /Fo MateriumClock\out\shader-check\vs.cso MateriumClock\shaders\render.hlsl
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          & $fxc.FullName /nologo /T ps_5_0 /E PSMain /Fo MateriumClock\out\shader-check\ps.cso MateriumClock\shaders\render.hlsl
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+
       - name: Package SCR and checksum
         shell: pwsh
         working-directory: MateriumClock
