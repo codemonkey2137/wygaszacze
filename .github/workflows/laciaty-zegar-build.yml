@@ -1,0 +1,96 @@
+name: Build LaciatyZegar SCR
+
+on:
+  push:
+    branches: [main]
+    tags: ['laciaty-v*']
+    paths:
+      - '.laciaty-bootstrap/**'
+      - 'LaciatyZegar/**'
+      - '.github/workflows/laciaty-zegar-build.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Unpack bootstrap
+        id: bootstrap
+        shell: pwsh
+        run: |
+          if (Test-Path '.laciaty-bootstrap\source.b64') {
+            'present=true' >> $env:GITHUB_OUTPUT
+            $raw=(Get-Content '.laciaty-bootstrap\source.b64' -Raw).Trim()
+            [IO.File]::WriteAllBytes('laciaty.zip',[Convert]::FromBase64String($raw))
+            Expand-Archive -Path 'laciaty.zip' -DestinationPath '.' -Force
+            Remove-Item 'laciaty.zip'
+          } else {
+            'present=false' >> $env:GITHUB_OUTPUT
+          }
+
+      - name: Configure
+        shell: pwsh
+        run: cmake -S LaciatyZegar -B LaciatyZegar/build -A x64
+
+      - name: Build Release
+        shell: pwsh
+        run: cmake --build LaciatyZegar/build --config Release --parallel
+
+      - name: Package
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force LaciatyZegar\out | Out-Null
+          Copy-Item LaciatyZegar\build\Release\LaciatyZegar.exe LaciatyZegar\out\LaciatyZegar.scr -Force
+          $h=(Get-FileHash LaciatyZegar\out\LaciatyZegar.scr -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$h  LaciatyZegar.scr" | Set-Content -Encoding ascii LaciatyZegar\out\SHA256SUMS.txt
+          Get-Content LaciatyZegar\out\SHA256SUMS.txt
+
+      - name: Commit verified source
+        if: steps.bootstrap.outputs.present == 'true' && github.ref == 'refs/heads/main'
+        shell: pwsh
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add LaciatyZegar
+          git rm -r .laciaty-bootstrap
+          git commit -m 'Add LaciatyZegar 1.0.0 verified source [skip ci]'
+          git pull --rebase origin main
+          git push origin HEAD:main
+          git tag -a laciaty-v1.0.0 -m 'LaciatyZegar 1.0.0'
+          git push origin laciaty-v1.0.0
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: LaciatyZegar-win64-${{ github.run_number }}
+          path: |
+            LaciatyZegar/out/LaciatyZegar.scr
+            LaciatyZegar/out/SHA256SUMS.txt
+
+      - name: Publish release
+        if: steps.bootstrap.outputs.present == 'true' && github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: laciaty-v1.0.0
+          files: |
+            LaciatyZegar/out/LaciatyZegar.scr
+            LaciatyZegar/out/SHA256SUMS.txt
+          generate_release_notes: true
+
+      - name: Publish tagged release
+        if: startsWith(github.ref, 'refs/tags/laciaty-v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            LaciatyZegar/out/LaciatyZegar.scr
+            LaciatyZegar/out/SHA256SUMS.txt
+          generate_release_notes: true
