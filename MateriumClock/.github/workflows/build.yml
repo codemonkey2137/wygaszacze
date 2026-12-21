@@ -43,6 +43,21 @@ jobs:
         shell: pwsh
         run: cmake --build build --config Release --parallel *>&1 | Tee-Object -FilePath out/build.log
 
+      - name: Validate HLSL shader entries
+        shell: pwsh
+        run: |
+          $fxc=Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\x64\fxc.exe" -ErrorAction SilentlyContinue | Sort-Object FullName -Descending | Select-Object -First 1
+          if (-not $fxc) { throw 'fxc.exe from Windows SDK not found' }
+          New-Item -ItemType Directory -Force out\shader-check | Out-Null
+          & $fxc.FullName /nologo /T cs_5_0 /E InitCS /Fo out\shader-check\init.cso shaders\sim.hlsl
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          & $fxc.FullName /nologo /T cs_5_0 /E SimCS /Fo out\shader-check\sim.cso shaders\sim.hlsl
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          & $fxc.FullName /nologo /T vs_5_0 /E VSMain /Fo out\shader-check\vs.cso shaders\render.hlsl
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          & $fxc.FullName /nologo /T ps_5_0 /E PSMain /Fo out\shader-check\ps.cso shaders\render.hlsl
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+
       - name: Package SCR and SHA256
         shell: pwsh
         run: |
