@@ -42,10 +42,6 @@ jobs:
             $cpp=$cpp.Replace('std::max(640,windows.empty()?1920:(windows[0]->rect.right-windows[0]->rect.left))','std::max<LONG>(640L,windows.empty()?1920L:(windows[0]->rect.right-windows[0]->rect.left))')
             $cpp=$cpp.Replace('std::max(1,r.right),std::max(1,r.bottom)','std::max<LONG>(1L,r.right),std::max<LONG>(1L,r.bottom)')
             Set-Content -Path $src -Value $cpp -Encoding utf8NoBOM
-            $nested='MazeBallSaver/.github/workflows/build.yml'
-            $y=Get-Content $nested -Raw
-            $y=$y.Replace("          & .\build\Release\MazeBallSaver.exe /test`n          if (`$LASTEXITCODE -ne 0) { throw \"Self-test failed: `$LASTEXITCODE\" }","          `$p=Start-Process -FilePath '.\build\Release\MazeBallSaver.exe' -ArgumentList '/test' -Wait -PassThru`n          if (`$p.ExitCode -ne 0) { throw \"Self-test failed: `$(`$p.ExitCode)\" }")
-            Set-Content -Path $nested -Value $y -Encoding utf8NoBOM
           } else {
             'present=false' >> $env:GITHUB_OUTPUT
           }
