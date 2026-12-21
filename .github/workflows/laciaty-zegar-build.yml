@@ -41,6 +41,19 @@ jobs:
               $cpp=$cpp.Replace('#include <windows.h>', "#include <windows.h>`n#include <objidl.h>`n#include <windowsx.h>")
               Set-Content -Path $src -Value $cpp -Encoding utf8NoBOM
             }
+            $cpp=Get-Content $src -Raw
+            $cpp=$cpp.Replace('GraphicsPath MakeSpotPath(const Spot& s, const RectF& area, float t, const Settings& settings, bool local) const {','void MakeSpotPath(GraphicsPath& path, const Spot& s, const RectF& area, float t, const Settings& settings, bool local) const {')
+            $cpp=$cpp.Replace("        GraphicsPath path;`n        path.AddClosedCurve(pts.data(), s.points, 0.58f);`n        return path;","        path.Reset();`n        path.AddClosedCurve(pts.data(), s.points, 0.58f);")
+            $cpp=$cpp.Replace('            GraphicsPath path = MakeSpotPath(s, area, t, settings, false);',"            GraphicsPath path;`n            MakeSpotPath(path, s, area, t, settings, false);")
+            $cpp=$cpp.Replace('    GraphicsPath BuildClockPath(const std::wstring& text, const RectF& mon) const {','    void BuildClockPath(GraphicsPath& path, const std::wstring& text, const RectF& mon) const {')
+            $cpp=$cpp.Replace('            return BuildClockPathWithFamily(text, mon, fallback);',"            BuildClockPathWithFamily(path, text, mon, fallback);`n            return;")
+            $cpp=$cpp.Replace('        return BuildClockPathWithFamily(text, mon, family);','        BuildClockPathWithFamily(path, text, mon, family);')
+            $cpp=$cpp.Replace('    GraphicsPath BuildClockPathWithFamily(const std::wstring& text, const RectF& mon, FontFamily& family) const {','    void BuildClockPathWithFamily(GraphicsPath& path, const std::wstring& text, const RectF& mon, FontFamily& family) const {')
+            $cpp=$cpp.Replace("        GraphicsPath path;`n        const float em","        path.Reset();`n        const float em")
+            $cpp=$cpp.Replace("        path.AddString(text.c_str(), -1, &family, FontStyleBold, em, box, &fmt);`n        return path;","        path.AddString(text.c_str(), -1, &family, FontStyleBold, em, box, &fmt);")
+            $cpp=$cpp.Replace('            GraphicsPath clockPath = BuildClockPath(time, mon);',"            GraphicsPath clockPath;`n            BuildClockPath(clockPath, time, mon);")
+            $cpp=$cpp.Replace('                GraphicsPath sp = MakeSpotPath(s, mon, t * 1.18f, settings, true);',"                GraphicsPath sp;`n                MakeSpotPath(sp, s, mon, t * 1.18f, settings, true);")
+            Set-Content -Path $src -Value $cpp -Encoding utf8NoBOM
           } else {
             'present=false' >> $env:GITHUB_OUTPUT
           }
