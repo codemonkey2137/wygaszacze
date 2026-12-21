@@ -27,31 +27,32 @@ VSOut VSMain(uint id:SV_VertexID)
     return o;
 }
 
-bool SegOn(uint d, uint s)
+uint DigitBits(uint d)
 {
-    if (d == 0) return s != 6;
-    if (d == 1) return s == 1 || s == 2;
-    if (d == 2) return s == 0 || s == 1 || s == 6 || s == 4 || s == 3;
-    if (d == 3) return s == 0 || s == 1 || s == 2 || s == 3 || s == 6;
-    if (d == 4) return s == 5 || s == 6 || s == 1 || s == 2;
-    if (d == 5) return s == 0 || s == 5 || s == 6 || s == 2 || s == 3;
-    if (d == 6) return s == 0 || s == 5 || s == 6 || s == 4 || s == 2 || s == 3;
-    if (d == 7) return s == 0 || s == 1 || s == 2;
-    if (d == 8) return true;
-    if (d == 9) return s == 0 || s == 1 || s == 2 || s == 3 || s == 5 || s == 6;
-    return false;
+    if (d == 0) return 63u;
+    if (d == 1) return 6u;
+    if (d == 2) return 91u;
+    if (d == 3) return 79u;
+    if (d == 4) return 102u;
+    if (d == 5) return 109u;
+    if (d == 6) return 125u;
+    if (d == 7) return 7u;
+    if (d == 8) return 127u;
+    if (d == 9) return 111u;
+    return 0u;
 }
+
 float BoxMask(float2 p,float2 c,float2 h,float feather){float2 q=abs(p-c)-h;float d=length(max(q,0.0))+min(max(q.x,q.y),0.0);return 1.0-smoothstep(0.0,feather,d);}
 float DigitMask(float2 uv,float cx,uint digit)
 {
-    float2 p=uv-float2(cx,0.50); const float w=0.028,h=0.0065,fy=0.076,fx=0.026,f=0.005; float m=0;
-    if(SegOn(digit,0))m=max(m,BoxMask(p,float2(0,-fy),float2(w,h),f));
-    if(SegOn(digit,6))m=max(m,BoxMask(p,float2(0,0),float2(w,h),f));
-    if(SegOn(digit,3))m=max(m,BoxMask(p,float2(0,fy),float2(w,h),f));
-    if(SegOn(digit,5))m=max(m,BoxMask(p,float2(-fx,-fy*.5),float2(h,fy*.43),f));
-    if(SegOn(digit,1))m=max(m,BoxMask(p,float2(fx,-fy*.5),float2(h,fy*.43),f));
-    if(SegOn(digit,4))m=max(m,BoxMask(p,float2(-fx,fy*.5),float2(h,fy*.43),f));
-    if(SegOn(digit,2))m=max(m,BoxMask(p,float2(fx,fy*.5),float2(h,fy*.43),f));
+    float2 p=uv-float2(cx,0.50); const float w=0.028,h=0.0065,fy=0.076,fx=0.026,f=0.005; float m=0; uint bits=DigitBits(digit);
+    if((bits&1u)!=0u)m=max(m,BoxMask(p,float2(0,-fy),float2(w,h),f));
+    if((bits&64u)!=0u)m=max(m,BoxMask(p,float2(0,0),float2(w,h),f));
+    if((bits&8u)!=0u)m=max(m,BoxMask(p,float2(0,fy),float2(w,h),f));
+    if((bits&32u)!=0u)m=max(m,BoxMask(p,float2(-fx,-fy*.5),float2(h,fy*.43),f));
+    if((bits&2u)!=0u)m=max(m,BoxMask(p,float2(fx,-fy*.5),float2(h,fy*.43),f));
+    if((bits&16u)!=0u)m=max(m,BoxMask(p,float2(-fx,fy*.5),float2(h,fy*.43),f));
+    if((bits&4u)!=0u)m=max(m,BoxMask(p,float2(fx,fy*.5),float2(h,fy*.43),f));
     return m;
 }
 float ColonMask(float2 uv,float cx){float r=.0085;float2 a=uv-float2(cx,.465),b=uv-float2(cx,.535);return max(1-smoothstep(r,r+.004,length(a)),1-smoothstep(r,r+.004,length(b)));}
@@ -82,7 +83,7 @@ float4 PSMain(VSOut i):SV_Target
     float2 uv=i.uv;
     float4 s=gState.SampleLevel(gLinear,uv,0);
     float c=s.x,a=s.y;
-    float clock=ClockMask(uv),edge=EdgeMask(uv);
+    float clock=ClockMask(uv);
     float3 n=NormalFromX(uv,18.0);
     float3 l=normalize(float3(-.35,-.45,.82));
     float3 v=float3(0,0,1);
@@ -100,6 +101,7 @@ float4 PSMain(VSOut i):SV_Target
     }
     else if(gMode==1)
     {
+        float edge=EdgeMask(uv);
         float oxide=saturate(a);
         float3 metal=lerp(float3(.28,.31,.33),float3(.76,.80,.82),ndl*.75+spec);
         col=metal*(.35+.90*saturate(c))*(1-.22*oxide)+spec*1.35;
@@ -151,6 +153,7 @@ float4 PSMain(VSOut i):SV_Target
     }
     else if(gMode==8)
     {
+        float edge=EdgeMask(uv);
         float temp=saturate(a);
         float crust=saturate((.58-temp)*3.2);
         float crack=max(edge,saturate(length(float2(ddx(temp),ddy(temp)))*22.0));
@@ -160,6 +163,7 @@ float4 PSMain(VSOut i):SV_Target
     }
     else if(gMode==9)
     {
+        float edge=EdgeMask(uv);
         float phi=saturate(c);
         float sparkle=pow(spec,1.5)*phi;
         col=float3(.008,.025,.045)+phi*float3(.22,.70,1.05)*(.34+.68*ndl)+sparkle*1.5;
