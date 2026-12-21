@@ -1,12 +1,13 @@
 # Kolekcja wygaszaczy ekranu
 
-Eksperymentalne wygaszacze Windows (.scr) oraz ich niezależne podglądy przeglądarkowe. Repozytorium pozostaje prywatne.
+Eksperymentalne wygaszacze Windows (.scr) oraz ich niezależne podglądy przeglądarkowe. Repozytorium jest publiczne.
 
 
 ## Zestawienie wygaszaczy
 
 | Nazwa | Miniatura / podgląd | Bezpośrednie pobranie |
 |---|---|---|
+| MazeBallSaver 1.0.0 | [GIF 50 fps](#mazeballsaver--labirynt-2d--3d) | [MazeBallSaver.scr](https://github.com/codemonkey2137/wygaszacze/releases/download/maze-ball-v1.0.0/MazeBallSaver.scr) |
 | MateriumClock 1.0.2 | [12 GIF-ów](#materiumclock--12-materiałów) | [MateriumClock.scr](https://github.com/codemonkey2137/wygaszacze/releases/download/materium-v1.0.2/MateriumClock.scr) |
 | Ignis Horologium 0.3 | podgląd: `ignis/preview.html` | [IgnisHorologium.scr](https://github.com/codemonkey2137/wygaszacze/releases/download/ignis-v0.3-310ff8df/IgnisHorologium.scr) |
 | Cosmic Lava 0.1 | [GIF](#cosmic-lava--kosmiczna-lampa) | brak SCR; [wydanie GIF](https://github.com/codemonkey2137/wygaszacze/releases/tag/cosmic-lava-v0.1) |
@@ -21,7 +22,7 @@ GIF-y oznaczone jako podgląd CPU nie są nagraniami plików `.scr`; pochodzą z
 
 ## Galeria wszystkich animowanych GIF-ów
 
-15 animacji zapisanych w repozytorium. Wszystkie są osadzone bezpośrednio, bez zewnętrznego hostingu. Są to podglądy referencji CPU, nie nagrania natywnych wygaszaczy Windows.
+16 animacji zapisanych w repozytorium. Wszystkie są osadzone bezpośrednio, bez zewnętrznego hostingu. Są to podglądy referencji CPU, nie nagrania natywnych wygaszaczy Windows.
 
 ### MateriumClock — 12 materiałów
 
@@ -50,6 +51,14 @@ GIF-y oznaczone jako podgląd CPU nie są nagraniami plików `.scr`; pochodzą z
 | Wyładowania | Jedwab |
 | --- | --- |
 | <img src="MateriumClock/docs/previews/electric.gif" width="320" alt="Wyładowania"> | <img src="MateriumClock/docs/previews/silk.gif" width="320" alt="Jedwab"> |
+
+### MazeBallSaver — labirynt 2D → 3D
+
+<img src="MazeBallSaver/docs/previews/maze-ball.gif" width="480" alt="MazeBallSaver — referencyjna symulacja CPU 50 fps">
+
+[Dokumentacja](MazeBallSaver/README.md) · [Pobierz MazeBallSaver.scr](https://github.com/codemonkey2137/wygaszacze/releases/download/maze-ball-v1.0.0/MazeBallSaver.scr)
+
+Podgląd z referencyjnej symulacji CPU, nie nagranie `.scr`; 725 klatek, 14.5 s, 50 fps.
 
 ### Cosmic Lava — kosmiczna lampa
 
@@ -83,13 +92,13 @@ Zegar na podartych skrawkach papieru, spalanie termochemiczne i symulacja płynu
 
 ## Galeria przeglądarkowa
 
-[Pobierz ZIP całej kolekcji](https://github.com/codemonkey2137/wygaszacze/archive/refs/heads/main.zip), rozpakuj wszystkie pliki i otwórz `index.html`. Katalog ma 7 projektów i działa offline dzięki `catalog.js`; nie wymaga fetch ani dostępu do GitHub, aby wyświetlić lokalne porty. Przy dodawaniu projektów aktualizuj zarówno `catalog.js`, jak i `catalog.json`.
+[Pobierz ZIP całej kolekcji](https://github.com/codemonkey2137/wygaszacze/archive/refs/heads/main.zip), rozpakuj wszystkie pliki i otwórz `index.html`. Katalog działa offline dzięki `catalog.js`; nie wymaga fetch ani dostępu do GitHub, aby wyświetlić lokalne porty i podglądy. Przy dodawaniu projektów aktualizuj zarówno `catalog.js`, jak i `catalog.json`.
 
 - Na żywo: Ignis, Chronolej, LiquidClock i Łaciaty Zegar.
-- Podglądy zapisanych obliczeń CPU: MateriumClock (12 materiałów) i Cosmic Lava.
+- Podglądy zapisanych obliczeń CPU: MazeBallSaver, MateriumClock (12 materiałów), Cosmic Lava, Nocturne 1954 i PaintMixSaver.
 - MateriaLab: dokumentacja, bez osobnego webowego renderera.
 
-Wybór przez URL: `?saver=ignis`, `?saver=chronolej`, `?saver=liquidclock`, `?saver=materiumclock`, `?saver=cosmiclava`, `?saver=laciatyzegar` lub `?saver=materialab`. Parametr `?preview=URL` przyjmuje HTTPS do portu HTML, GIF-a lub rozpoznanego pliku SCR. Nieznane EXE/SCR są odrzucane. Zewnętrzny serwer może blokować iframe. Przeglądarka nie wykonuje binariów Windows.
+Wybór przez URL: `?saver=ignis`, `?saver=chronolej`, `?saver=liquidclock`, `?saver=materiumclock`, `?saver=cosmiclava`, `?saver=laciatyzegar`, `?saver=mazeballsaver` lub `?saver=materialab`. Parametr `?preview=URL` przyjmuje HTTPS do portu HTML, GIF-a lub rozpoznanego pliku SCR. Nieznane EXE/SCR są odrzucane. Zewnętrzny serwer może blokować iframe. Przeglądarka nie wykonuje binariów Windows.
 
 Jeżeli przeglądarka blokuje lokalne pliki, uruchom w katalogu repozytorium `python -m http.server 8000 --bind 127.0.0.1` i otwórz `http://127.0.0.1:8000/`. Na Androidzie najpierw rozpakuj ZIP w całości; nie otwieraj samego HTML z archiwum.
 

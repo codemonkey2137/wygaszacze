@@ -113,5 +113,17 @@ window.SAVER_CATALOG = [
       "paintmixsaver.scr"
     ],
     "note": "Nagranie referencji CPU; natywny SCR w artefaktach udanej kompilacji GitHub Actions."
+  },
+  {
+    "id": "mazeballsaver",
+    "title": "MazeBallSaver 1.0.0 — labirynt 2D → 3D",
+    "kind": "gif",
+    "preview": "MazeBallSaver/docs/previews/maze-ball.gif",
+    "docs": "MazeBallSaver/README.md",
+    "scr": "https://github.com/codemonkey2137/wygaszacze/releases/download/maze-ball-v1.0.0/MazeBallSaver.scr",
+    "aliases": [
+      "mazeballsaver.scr"
+    ],
+    "note": "Rzeczywisty GIF 50 fps z referencji CPU; natywny SCR dostępny w wydaniu."
   }
 ];
