@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.1 — 2026-12-21
+
+- Ograniczono koszt kompilacji HLSL przy starcie z poziomu O3 do O1.
+- Uproszczono rozwijanie maski 7-segmentowej do masek bitowych.
+- Ferrofluid używa jawnego bi-laplasjanu w zredukowanym Cahn–Hilliardzie zamiast wielokrotnego zagnieżdżania maski zegara.
+- CI waliduje `InitCS`, `SimCS`, `VSMain` i `PSMain` przez `fxc` z limitem czasu.
+
 ## 1.0.0 — 2026-12-21
 
 - Pierwsze wydanie źródłowe MateriumClock.
