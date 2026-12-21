@@ -4,5 +4,10 @@
     "title": "MateriumClock — 12 modeli materii",
     "preview": "MateriumClock/web/index.html",
     "docs": "MateriumClock/README.md"
+  },
+  {
+    "id": "laciatyzegar",
+    "title": "Łaciaty Zegar — krowie łaty",
+    "docs": "LaciatyZegar/README.md"
   }
 ]
