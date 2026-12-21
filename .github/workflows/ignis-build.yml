@@ -1,0 +1,40 @@
+name: Build Ignis SCR
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'ignis/*.cpp'
+      - 'ignis/*.hlsl'
+      - 'ignis/*.rc'
+      - 'ignis/build.cmd'
+      - '.github/workflows/ignis-build.yml'
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile C++ and HLSL
+        shell: cmd
+        working-directory: ignis
+        run: |
+          call "C:\Program Files\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvars64.bat"
+          if errorlevel 1 exit /b 1
+          where fxc.exe || exit /b 1
+          call build.cmd
+      - name: Validate executable signature
+        shell: pwsh
+        run: |
+          $p = 'ignis/build/IgnisHorologium.scr'
+          $b = [IO.File]::ReadAllBytes((Resolve-Path $p))
+          if ($b.Length -lt 4096 -or $b[0] -ne 77 -or $b[1] -ne 90) { throw 'Invalid PE header' }
+          Get-FileHash $p -Algorithm SHA256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: IgnisHorologium-win64
+          if-no-files-found: error
+          path: |
+            ignis/build/IgnisHorologium.scr
+            ignis/install.ps1
+            ignis/README.md
