@@ -27,10 +27,12 @@ jobs:
         id: bootstrap
         shell: pwsh
         run: |
-          if (Test-Path '.laciaty-bootstrap\source.b64') {
+          if (Test-Path '.laciaty-bootstrap\part-00') {
             'present=true' >> $env:GITHUB_OUTPUT
-            $raw=(Get-Content '.laciaty-bootstrap\source.b64' -Raw).Trim()
+            $raw=((Get-ChildItem '.laciaty-bootstrap\part-*' | Sort-Object Name | ForEach-Object { (Get-Content $_.FullName -Raw).Trim() }) -join '')
             [IO.File]::WriteAllBytes('laciaty.zip',[Convert]::FromBase64String($raw))
+            $sha=(Get-FileHash 'laciaty.zip' -Algorithm SHA256).Hash.ToLowerInvariant()
+            if ($sha -ne '6d2529d3aa1ebe1b83005072f3c22836c7433d0d222664b960d30137f1f6b687') { throw "Bootstrap SHA256 mismatch: $sha" }
             tar -xf laciaty.zip
             Remove-Item 'laciaty.zip'
           } else {
