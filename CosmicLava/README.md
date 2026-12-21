@@ -1,7 +1,34 @@
 # COSMIC LAVA — Materia z drugiej strony
 
+[**Pobierz CosmicLava.scr**](https://github.com/codemonkey2137/wygaszacze/releases/download/cosmic-lava-v0.1/CosmicLava.scr) · [Status budowy](https://github.com/codemonkey2137/wygaszacze/actions/workflows/cosmic-lava-build.yml)
+
+![Animacja rzeczywistej referencji CPU](preview/cosmic_lava.gif)
+
+Pliki zostaną wygenerowane po udanej kompilacji i symulacji. Poniższe wyniki dotyczą wcześniejszego przebiegu CPU; nowe wyniki są publikowane w preview/measurements.json.
+
+## Plan (18 kroków)
+
+1. C++20 i D3D11: natywny host Win32 bez środowiska .NET.
+2. Obsługa /s, /c, /p i monitorów.
+3. Rejestr HKCU, DPI, zasilanie i sesja.
+4. Siatka faz X, Y, E oraz entalpia H.
+5. SDF kolumny i warunki brzegowe.
+6. Cahn–Hilliard i strumienie zachowawcze.
+7. Konwekcja Boussinesqa i topnienie.
+8. Lepkość temperaturowa i prędkość MAC.
+9. Projekcja ciśnienia i diagnostyka.
+10. A: nierecyproczne potencjały, widmo.
+11. B: nieparzysta lepkość, test pracy.
+12. C: leapfrog, Poisson, soczewkowanie.
+13. D: tensor FENE-P i ogranicznik śladu.
+14. Potencjał SDF cyfr, regulator PI.
+15. Optyka transmisyjna, emisja, szkło, bloom.
+16. Sterowanie jakością i odtwarzanie urządzenia.
+17. Referencja CPU, pomiary, GIF.
+18. Kompilacja C++ i wszystkich wejść HLSL, publikacja SCR.
+
 ## Stan wydania
-Źródła eksperymentalnego wygaszacza Windows, referencja CPU oraz rzeczywisty GIF z referencji. Nie jest to skompilowany ani przetestowany na Windows plik SCR. W kontenerze nie ma Windows SDK, MSVC, FXC, sterownika D3D11 ani GTX 1650. Pliki źródłowe są kompletne w sensie dostarczonych funkcji, ale nie mają potwierdzenia kompilacji ani wydajności GPU. Nie należy traktować tego wydania jako spełnienia całej specyfikacji.
+Źródła eksperymentalnego wygaszacza Windows i referencja CPU. Kompilacja CI i publikacja są skonfigurowane; aktualny status należy sprawdzić w odnośniku powyżej. Uruchomienie na fizycznym Windows nie zostało potwierdzone. W kontenerze nie ma Windows SDK, MSVC, FXC, sterownika D3D11 ani GTX 1650. Pliki źródłowe są kompletne w sensie dostarczonych funkcji, ale nie mają potwierdzenia kompilacji ani wydajności GPU. Nie należy traktować tego wydania jako spełnienia całej specyfikacji.
 
 ## Budowa na Windows 10/11
 1. Zainstaluj Visual Studio 2022 Build Tools z pakietem Desktop development with C++ oraz Windows SDK. Otwórz `x64 Native Tools Command Prompt for VS 2022`.

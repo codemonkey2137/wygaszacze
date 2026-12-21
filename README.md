@@ -4,6 +4,8 @@ Eksperymentalne wygaszacze Windows (.scr) oraz ich niezależne podglądy przegl�
 
 ## Ignis Horologium 0.3
 
+[**Pobierz IgnisHorologium.scr (Windows x64)**](https://github.com/codemonkey2137/wygaszacze/releases/download/ignis-v0.3-310ff8df/IgnisHorologium.scr)
+
 Zegar na podartych skrawkach papieru, spalanie termochemiczne i symulacja płynu. Wersja badawcza; kompilacja Windows x64 i HLSL przeszła, uruchomienie na fizycznym Windows nie zostało sprawdzone. Podgląd HTML nie wykonuje plików SCR.
 
 ## Chronolej XIX
@@ -21,10 +23,15 @@ Pobierz repozytorium jako ZIP, rozpakuj i otwórz `index.html`. Lista działa be
 - Na Windows uruchom `ignis/build.cmd` w konsoli x64 Visual Studio 2022. Wynik: `ignis/build/IgnisHorologium.scr`.
 - [GitHub Actions – Build Ignis SCR](https://github.com/codemonkey2137/wygaszacze/actions/workflows/ignis-build.yml) kompiluje i zapisuje artefakt `IgnisHorologium-win64` (po udanej budowie). [Pierwszy zweryfikowany artefakt Windows x64](https://github.com/codemonkey2137/wygaszacze/actions/runs/50803571448/artifacts/17437654646), [wydania SCR](https://github.com/codemonkey2137/wygaszacze/releases). Brak potwierdzenia działania na fizycznym Windows. Podgląd Canvas 2D jest uproszczonym portem numerycznym, nie nagraniem natywnego SCR.
 
-## Cosmic Lava
+## Cosmic Lava — materia z drugiej strony
 
-[Dokumentacja projektu](CosmicLava/README.md). Podgląd webowy można dołączyć przez `catalog.json` po jego udostępnieniu.
+Szklana kolumna, konwekcja wosku, nierecyproczne sprzężenie faz, odd viscosity, ukryte ciała z soczewkowaniem i pamięć kształtu FENE-P.
 
+[**Pobierz CosmicLava.scr (Windows x64)**](https://github.com/codemonkey2137/wygaszacze/releases/download/cosmic-lava-v0.1/CosmicLava.scr) · [Kompilacja i status](https://github.com/codemonkey2137/wygaszacze/actions/workflows/cosmic-lava-build.yml) · [Dokumentacja i kod](CosmicLava/README.md)
+
+![Cosmic Lava — rzeczywisty przebieg referencji CPU, 15 s](CosmicLava/preview/cosmic_lava.gif)
+
+Plik SCR i animowany GIF pojawiają się po udanym przebiegu GitHub Actions. GIF to 300 obliczonych klatek referencji CPU, nie nagranie Windows. [Pomiary wcześniejszej referencji](CosmicLava/measurements.json). Wersja eksperymentalna; wydajność GPU i czytelność .cc niezweryfikowane.
 
 ## LiquidClock 1.5 — Optical Emulsion
 

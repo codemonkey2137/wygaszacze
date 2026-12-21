@@ -1,0 +1,130 @@
+name: Build Cosmic Lava SCR and real CPU preview
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'CosmicLava/main.cpp'
+      - 'CosmicLava/cosmic.hlsl'
+      - 'CosmicLava/build.ps1'
+      - 'CosmicLava/reference.py'
+      - 'CosmicLava/requirements.txt'
+      - '.github/workflows/cosmic-lava-build.yml'
+permissions:
+  contents: write
+concurrency:
+  group: cosmic-lava-release
+  cancel-in-progress: false
+jobs:
+  native:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile C++20 and HLSL
+        shell: cmd
+        working-directory: CosmicLava
+        run: |
+          call "C:\Program Files\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvars64.bat"
+          if errorlevel 1 exit /b 1
+          where fxc.exe || exit /b 1
+          fxc /nologo /T cs_5_0 /E CS /Fo "%TEMP%\cosmic-CS.cso" cosmic.hlsl || exit /b 1
+          fxc /nologo /T vs_5_0 /E VS /Fo "%TEMP%\cosmic-VS.cso" cosmic.hlsl || exit /b 1
+          for %%E in (ScenePS BloomPS FinalPS) do (
+            fxc /nologo /T ps_5_0 /E %%E /Fo "%TEMP%\cosmic-%%E.cso" cosmic.hlsl || exit /b 1
+          )
+          powershell -NoProfile -ExecutionPolicy Bypass -File build.ps1
+          if errorlevel 1 exit /b 1
+      - name: Validate Windows PE and checksum
+        shell: pwsh
+        run: |
+          $p = Resolve-Path CosmicLava/CosmicLava.scr
+          $b = [IO.File]::ReadAllBytes($p)
+          $o = [BitConverter]::ToInt32($b,60)
+          if ($b.Length -lt 4096 -or $b[0] -ne 77 -or $b[1] -ne 90 -or $o -lt 0 -or $o+26 -ge $b.Length -or [BitConverter]::ToUInt32($b,$o) -ne 0x4550 -or [BitConverter]::ToUInt16($b,$o+4) -ne 0x8664) { throw 'Invalid Windows x64 PE' }
+          $hash = (Get-FileHash $p -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  CosmicLava.scr" | Set-Content CosmicLava/CosmicLava.scr.sha256 -Encoding ascii
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CosmicLava-win64
+          path: |
+            CosmicLava/CosmicLava.scr
+            CosmicLava/CosmicLava.scr.sha256
+          if-no-files-found: error
+  preview:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install reference dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y fonts-dejavu-core
+          python -m pip install -r CosmicLava/requirements.txt
+      - name: Run numerical reference and render 300 frames
+        run: |
+          python CosmicLava/reference.py --out CosmicLava/preview --frames 300
+          python - <<'PY'
+          from PIL import Image
+          import json, pathlib
+          p=pathlib.Path('CosmicLava/preview')
+          f=p/'cosmic_lava.gif'
+          with Image.open(f) as im:
+              assert im.size==(480,640), im.size
+              assert im.n_frames==300, im.n_frames
+              assert sum((im.seek(i),im.info.get('duration',0))[1] for i in range(im.n_frames))==15000
+          assert f.stat().st_size<10_000_000
+          r=json.loads((p/'measurements.json').read_text())
+          assert r['finite'] and r['cfl_max']<0.8
+          assert max(r['max_drift_percent_per_min'])<0.1
+          print(json.dumps(r,indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CosmicLava-CPU-preview
+          path: CosmicLava/preview/
+          if-no-files-found: error
+      - name: Embed actual animation in repository
+        if: github.ref == 'refs/heads/main'
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -f CosmicLava/preview/cosmic_lava.gif CosmicLava/preview/measurements.json CosmicLava/preview/preview.png
+          if ! git diff --cached --quiet; then
+            git commit -m 'Add measured Cosmic Lava CPU animation'
+            for attempt in 1 2 3; do
+              git pull --rebase origin main && git push origin HEAD:main && exit 0
+            done
+            exit 1
+          fi
+  publish:
+    needs: [native, preview]
+    if: always() && github.ref == 'refs/heads/main' && (needs.native.result == 'success' || needs.preview.result == 'success')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        if: needs.native.result == 'success'
+        with:
+          name: CosmicLava-win64
+          path: release
+      - uses: actions/download-artifact@v4
+        if: needs.preview.result == 'success'
+        with:
+          name: CosmicLava-CPU-preview
+          path: release
+      - name: Publish available verified artifacts
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          tag=cosmic-lava-v0.1
+          if ! gh release view "$tag" >/dev/null 2>&1; then
+            gh release create "$tag" --target "$GITHUB_SHA" --title 'Cosmic Lava 0.1 (experimental)' --prerelease --notes 'Compiled SCR if available; runtime on physical Windows not tested. Animated preview is a real CPU numerical simulation, not a recording of the SCR.'
+          fi
+          for file in CosmicLava.scr CosmicLava.scr.sha256 cosmic_lava.gif measurements.json preview.png; do
+            if [ -f "release/$file" ]; then
+              gh release upload "$tag" "release/$file" --clobber
+            fi
+          done
