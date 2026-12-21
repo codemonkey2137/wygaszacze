@@ -31,7 +31,7 @@ jobs:
             'present=true' >> $env:GITHUB_OUTPUT
             $raw=(Get-Content '.laciaty-bootstrap\source.b64' -Raw).Trim()
             [IO.File]::WriteAllBytes('laciaty.zip',[Convert]::FromBase64String($raw))
-            Expand-Archive -Path 'laciaty.zip' -DestinationPath '.' -Force
+            tar -xf laciaty.zip
             Remove-Item 'laciaty.zip'
           } else {
             'present=false' >> $env:GITHUB_OUTPUT
