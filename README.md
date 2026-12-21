@@ -1,4 +1,4 @@
-# Kolekcja wygaszaczy ekranu
+| Łaciaty Zegar 1.0.0 | natywny GDI+ — krowie łaty | [LaciatyZegar.scr](https://github.com/codemonkey2137/wygaszacze/releases/download/laciaty-v1.0.0/LaciatyZegar.scr) |\n# Kolekcja wygaszaczy ekranu
 
 Eksperymentalne wygaszacze Windows (.scr) oraz ich niezależne podglądy przeglądarkowe. Repozytorium pozostaje prywatne.
 
