@@ -17,6 +17,18 @@ static constexpr std::array<int,4> DY{-1,0,1,0};
 static constexpr std::array<uint8_t,4> WB{WN,WE,WS,WW};
 static constexpr std::array<uint8_t,4> OPP{WS,WW,WN,WE};
 
+
+static float routeElevationProfile(float u){
+    u=clampf(u,0.f,1.f);
+    auto smooth=[](float x){x=clampf(x,0.f,1.f);return x*x*(3.f-2.f*x);};
+    if(u<=0.20f)return 0.f;
+    if(u<0.32f)return 0.80f*smooth((u-0.20f)/0.12f);
+    if(u<0.56f)return 0.80f;
+    if(u<0.68f)return 0.80f*(1.f-smooth((u-0.56f)/0.12f));
+    return 0.f;
+}
+
+
 Maze MazeGenerator::generate(const MazeConfig& inCfg){
     Maze m; m.cfg=inCfg;
     m.cfg.width=std::clamp(m.cfg.width,9,61);
@@ -139,15 +151,16 @@ void MazeGenerator::assignTerrain(Maze& m,Rng& rng){
     for(int pi=0;pi<L;++pi){
         auto& c=m.cells[m.solution[pi]];
         const float u=float(pi)/float(std::max(1,L-1));
+        c.baseHeight=routeElevationProfile(u);
+        c.level=uint8_t(c.baseHeight>0.40f);
         if(u>0.20f && u<0.32f){
-            const float k=(u-0.20f)/0.12f; c.baseHeight=0.8f*k; c.feature=TileFeature::Ramp; c.level=uint8_t(k>0.55f);
+            c.feature=TileFeature::Ramp;
         }else if(u>=0.32f && u<0.56f){
-            c.baseHeight=0.8f; c.level=1; c.feature=(pi%5==0)?TileFeature::Bridge:TileFeature::Plain;
+            c.feature=(pi%5==0)?TileFeature::Bridge:TileFeature::Plain;
         }else if(u>=0.56f && u<0.68f){
-            const float k=1.f-(u-0.56f)/0.12f; c.baseHeight=0.8f*k; c.feature=TileFeature::Ramp; c.level=uint8_t(k>0.55f);
+            c.feature=TileFeature::Ramp;
         }
     }
-    // Put physically interesting but traversable features on the verified route.
     const std::array<TileFeature,7> f{TileFeature::Bump,TileFeature::Trampoline,TileFeature::Magnet,TileFeature::MovingPlatform,TileFeature::Pendulum,TileFeature::Step,TileFeature::Rail};
     for(int k=0;k<int(f.size());++k){
         int pi=(k+1)*L/int(f.size()+2); pi=std::clamp(pi,2,L-3);
@@ -156,8 +169,6 @@ void MazeGenerator::assignTerrain(Maze& m,Rng& rng){
     const int trapPi=std::clamp(int(L*0.76f),3,L-3);
     m.showcaseTrap=m.solution[trapPi];
     m.cells[m.showcaseTrap].feature=TileFeature::Trapdoor;
-
-    // Orient ramps roughly along the path direction. phase stores heading in radians.
     for(int pi=1;pi<L-1;++pi){
         auto& c=m.cells[m.solution[pi]];
         if(c.feature!=TileFeature::Ramp)continue;
@@ -186,7 +197,13 @@ void MazeGenerator::buildWalls(Maze& m,Rng& rng){
         if(y==m.cfg.height-1 && (c.walls&WS))add(x0,y1,x1,y1,z,order++);
         if(x==m.cfg.width-1 && (c.walls&WE))add(x1,y0,x1,y1,z,order++);
     }
-    // Scramble the visual pen order only; collision IDs stay deterministic and stable.
+    for(int y=0;y<m.cfg.height;++y)for(int x=0;x<m.cfg.width;++x){
+        const auto& c=m.at(x,y);if(c.feature!=TileFeature::Step)continue;
+        const float cx=ox+(x+0.5f)*cs,y0=oy+y*cs,y1=y0+cs;
+        WallSegment w;w.id=id++;w.revealOrder=order++;
+        w.box.min={cx-th*0.5f,y0,c.baseHeight};w.box.max={cx+th*0.5f,y1,c.baseHeight+0.10f};
+        m.walls.push_back(w);
+    }
     std::vector<int> perm(m.walls.size()); for(int i=0;i<int(perm.size());++i)perm[i]=i;
     for(size_t i=perm.size();i>1;--i){size_t j=size_t(rng.range(0,int(i-1)));std::swap(perm[i-1],perm[j]);}
     for(int rank=0;rank<int(perm.size());++rank)m.walls[perm[rank]].revealOrder=rank;
@@ -206,24 +223,39 @@ TileFeature terrainFeatureAt(const Maze& m,float x,float y,int* outCell){
     const int idx=m.index(cx,cy);if(outCell)*outCell=idx;return m.cells[idx].feature;
 }
 
+static float vertexBaseHeight(const Maze& m,int vx,int vy){
+    float sum=0.f;int count=0;
+    for(int oy=-1;oy<=0;++oy)for(int ox=-1;ox<=0;++ox){
+        const int cx=vx+ox,cy=vy+oy;if(!m.inside(cx,cy))continue;
+        const auto& c=m.at(cx,cy);if(c.feature==TileFeature::Hole)continue;
+        sum+=c.baseHeight;++count;
+    }
+    return count?sum/float(count):0.f;
+}
+
+static float continuousBaseHeight(const Maze& m,int cx,int cy,float lx,float ly){
+    const float tx=clampf(lx+0.5f,0.f,1.f),ty=clampf(ly+0.5f,0.f,1.f);
+    const float h00=vertexBaseHeight(m,cx,cy),h10=vertexBaseHeight(m,cx+1,cy);
+    const float h01=vertexBaseHeight(m,cx,cy+1),h11=vertexBaseHeight(m,cx+1,cy+1);
+    const float a=h00+(h10-h00)*tx,b=h01+(h11-h01)*tx;
+    return a+(b-a)*ty;
+}
+
 float terrainHeight(const Maze& m,float x,float y,float t,bool trapdoorOpen){
     int cx,cy;float lx,ly;
     if(!locate(m,x,y,cx,cy,lx,ly))return -5.f;
     const auto& c=m.at(cx,cy);
     if(c.feature==TileFeature::Hole)return -5.f;
     if(c.feature==TileFeature::Trapdoor && trapdoorOpen)return -5.f;
-    float h=c.baseHeight;
+    float h=continuousBaseHeight(m,cx,cy,lx,ly);
     switch(c.feature){
         case TileFeature::Bump:{const float r2=lx*lx+ly*ly;h+=0.12f*std::max(0.f,1.f-r2/0.18f);break;}
         case TileFeature::Dip:{const float r2=lx*lx+ly*ly;h-=0.09f*std::max(0.f,1.f-r2/0.20f);break;}
         case TileFeature::Step:h+=(lx>0.f?0.10f:0.f);break;
         case TileFeature::Rail:{const float d=std::abs(std::abs(ly)-0.25f);h+=0.055f*std::max(0.f,1.f-d/0.07f);break;}
-        case TileFeature::Ramp:{const float ax=std::cos(c.phase),ay=std::sin(c.phase);h+=0.07f*(lx*ax+ly*ay);break;}
+        case TileFeature::Ramp:break;
         case TileFeature::Bridge:h+=0.025f*(1.f-4.f*ly*ly);break;
-        case TileFeature::MovingPlatform:{
-            // Analytic solution x(t)=A sin(wt+phi) of x''+w^2 x=0, i.e. a physical oscillator.
-            h+=0.085f*std::sin(2.2f*t+c.phase);break;
-        }
+        case TileFeature::MovingPlatform:h+=0.085f*std::sin(2.2f*t+c.phase);break;
         default:break;
     }
     return h;
@@ -231,9 +263,15 @@ float terrainHeight(const Maze& m,float x,float y,float t,bool trapdoorOpen){
 
 Vec3 terrainNormal(const Maze& m,float x,float y,float t,bool trapdoorOpen){
     const float e=0.018f*m.cfg.cellSize;
-    const float hx0=terrainHeight(m,x-e,y,t,trapdoorOpen),hx1=terrainHeight(m,x+e,y,t,trapdoorOpen);
-    const float hy0=terrainHeight(m,x,y-e,t,trapdoorOpen),hy1=terrainHeight(m,x,y+e,t,trapdoorOpen);
-    if(hx0<-4.f||hx1<-4.f||hy0<-4.f||hy1<-4.f)return {0,0,1};
+    const float h0=terrainHeight(m,x,y,t,trapdoorOpen);
+    if(h0<-4.f)return {0,0,1};
+    float hx0=terrainHeight(m,x-e,y,t,trapdoorOpen),hx1=terrainHeight(m,x+e,y,t,trapdoorOpen);
+    float hy0=terrainHeight(m,x,y-e,t,trapdoorOpen),hy1=terrainHeight(m,x,y+e,t,trapdoorOpen);
+    const float discontinuity=0.045f*m.cfg.cellSize;
+    if(hx0<-4.f||std::abs(hx0-h0)>discontinuity)hx0=h0;
+    if(hx1<-4.f||std::abs(hx1-h0)>discontinuity)hx1=h0;
+    if(hy0<-4.f||std::abs(hy0-h0)>discontinuity)hy0=h0;
+    if(hy1<-4.f||std::abs(hy1-h0)>discontinuity)hy1=h0;
     return normalize(Vec3{-(hx1-hx0)/(2*e),-(hy1-hy0)/(2*e),1.f});
 }
 
