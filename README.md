@@ -70,3 +70,11 @@ Windows SCR jest wynikiem pomyślnej kompilacji, nie gotowym plikiem w repozytor
 ## Łaciaty Zegar
 
 [Podgląd HTML](LaciatyZegar/web/index.html) · [Dokumentacja](LaciatyZegar/README.md) · [Wydanie Windows x64](https://github.com/codemonkey2137/wygaszacze/releases/tag/laciaty-v1.0.0). Webowy port Canvas jest niezależny od renderera GDI+.
+
+## Nocturne 1954 — Maszyna do pisania
+
+[**Pobierz TypewriterSaver.scr**](https://github.com/codemonkey2137/wygaszacze/releases/download/typewriter-v0.1.0/TypewriterSaver.scr) · [SHA256](https://github.com/codemonkey2137/wygaszacze/releases/download/typewriter-v0.1.0/SHA256SUMS.txt) · [Dokumentacja i źródła](TypewriterSaver/README.md) · [Status CI](https://github.com/codemonkey2137/wygaszacze/actions/workflows/typewriter-build.yml)
+
+<img src="TypewriterSaver/docs/previews/typewriter.gif" width="480" alt="Maszyna do pisania — referencja CPU">
+
+Podgląd z referencyjnej symulacji CPU, nie nagranie .scr. Plik GIF i SCR pojawią się po pomyślnym CI. Model przekrojowy, nie fotorealizm 3D.
