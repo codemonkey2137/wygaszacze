@@ -146,7 +146,7 @@ float4 Scene(VOut i):SV_Target{
  col+=edge*(.24*soft*float3(.75,.86,1.)+.48*sharp*float3(1.,.91,.73)+.16*fres);
  col+=phaseLight(c)*edge*.14;
  float2 p=uv-.5;float vig=exp(-1.85*dot(p,p));float rd=min(min(uv.x,1-uv.x),min(uv.y,1-uv.y));
- float glass=smoothstep(.004,.045,rd);float rim=.017*exp(-pow((rd-.009)/.004,2));col=col*vig*glass+rim*float3(.68,.82,1.);
+ float glass=smoothstep(.004,.045,rd);float rimOffset=(rd-.009)/.004;float rim=.017*exp(-rimOffset*rimOffset);col=col*vig*glass+rim*float3(.68,.82,1.);
  return float4(max(col*Brightness*(1+.025*sin(Time*.020944)),0),1);
 }
 float4 Down(VOut i):SV_Target{uint w,h;T0.GetDimensions(w,h);float2 d=.75/float2(w,h);float3 v=0;[unroll]for(int y=-1;y<=1;y++){[unroll]for(int x=-1;x<=1;x++){float3 c=T0.SampleLevel(LinearClamp,i.uv+float2(x,y)*d,0).rgb;v+=(Parity==0?max(c-.48,0):c)*(x==0?2:1)*(y==0?2:1)/16.;}}return float4(v,1);}
