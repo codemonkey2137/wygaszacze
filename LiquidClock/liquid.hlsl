@@ -124,9 +124,31 @@ float3 limited(int2 p,int d){int2 q=p+(d==0?E:S);if(!inside(p,N)||!inside(q,N))r
 struct VOut{float4 pos:SV_Position;float2 uv:TEXCOORD0;};
 VOut VSMain(uint id:SV_VertexID){VOut o;float2 q=float2((id<<1)&2,id&2);o.pos=float4(q*float2(2,-2)+float2(-1,1),0,1);o.uv=q;return o;}
 float thick(float2 uv){return T1.SampleLevel(LinearClamp,uv,0).x;}
-float3 ledPlate(float2 uv){float2 pos=uv*Screen;float cell=max(3.,Screen.y/100.);float2 p=pos/cell;float panel=1+.22*exp(-6*dot(uv-float2(.48,.4),uv-float2(.48,.4)));float l=lerp(1.,.91+.09*cos(p.x*6.283185)*cos(p.y*6.283185),Led);float3 stripe=cos(p.x*6.283185+float3(0,2.0944,4.18879));return (.93*panel*l)*(1+Led*.018*stripe)*float3(1.05+.025*sin(Time*.008),1,.92-.025*sin(Time*.008));}
+float3 ledPlate(float2 uv){float2 p=uv-float2(.48,.43);float lamp=.62+.52*exp(-5.5*dot(p,p));float cell=max(4.,Screen.y/85.);float2 q=uv*Screen/cell*6.283185;float mesh=1.-Led*.018*(1.-cos(q.x)*cos(q.y));return lamp*mesh*float3(1.02,1.,.98);}
 float3 absorption(float3 c){float3 a=float3(.08,1.25,4.2),b=float3(.035,.055,.10),d=float3(3.7,1.05,.10);if(Palette>.5&&Palette<1.5){a=float3(.20,2.3,.85);d=float3(2.2,.20,1.8);}else if(Palette>1.5){a=float3(2.2,.45,.12);d=float3(.13,1.5,2.35);b=float3(.22,.15,.08);}return c.x*a+c.y*b+c.z*d;}
-float4 Scene(VOut i):SV_Target{float2 uv=i.uv;float2 d=1./N;float h=thick(uv);float hx=(thick(uv+d*float2(1,-1))+2*thick(uv+d*float2(1,0))+thick(uv+d*float2(1,1))-thick(uv+d*float2(-1,-1))-2*thick(uv+d*float2(-1,0))-thick(uv+d*float2(-1,1)))/8.;float hy=(thick(uv+d*float2(-1,1))+2*thick(uv+d*float2(0,1))+thick(uv+d*float2(1,1))-thick(uv+d*float2(-1,-1))-2*thick(uv+d*float2(0,-1))-thick(uv+d*float2(1,-1)))/8.;float3 normal=normalize(float3(-hx*8.,-hy*8.,1));float3 c=T0.SampleLevel(LinearClamp,uv,0).xyz;float n=1.33+.14*c.y;float3 ray=refract(float3(0,0,-1),normal,1/n);float2 ruv=uv+ray.xy*.018;float3 cgx=(T0.SampleLevel(LinearClamp,uv+float2(d.x,0),0).xyz-T0.SampleLevel(LinearClamp,uv-float2(d.x,0),0).xyz)*.5;float3 cgy=(T0.SampleLevel(LinearClamp,uv+float2(0,d.y),0).xyz-T0.SampleLevel(LinearClamp,uv-float2(0,d.y),0).xyz)*.5;float edge=saturate(sqrt(dot(cgx,cgx)+dot(cgy,cgy))*3.6);float f0=pow((n-1)/(n+1),2);float fres=f0+(1-f0)*pow(1-normal.z,5);float3 col=ledPlate(ruv)*exp(-absorption(c)*(.55+1.35*h));float curvature=thick(uv+float2(d.x,0))+thick(uv-float2(d.x,0))+thick(uv+float2(0,d.y))+thick(uv-float2(0,d.y))-4*h;float2 dx=ddx(ruv)/max(1e-8,ddx(uv.x)),dy=ddy(ruv)/max(1e-8,ddy(uv.y));float focus=clamp(1/max(.35,abs(dx.x*dy.y-dx.y*dy.x)),.65,2.1);col*=exp(-3.1*edge)*(1-.65*fres)*clamp(1-1.15*curvature,.55,1.5)*focus;float spec=pow(saturate(dot(normal,normalize(float3(-.30,-.37,.88)))),36);col+=.32*spec*edge;float3 wave=float3(.65,.53,.46);col+=.032*edge*(.5+.5*cos(4*3.14159265*n*(.15+.22*h)*normal.z/wave));float rimDist=min(min(uv.x,1-uv.x),min(uv.y,1-uv.y));float rim=saturate((rimDist-.018)*100);col*=1-.55*dot(uv-.5,uv-.5);float rimLight=.022+.06*exp(-pow((rimDist-.013)/.004,2));col=lerp(rimLight.xxx,col,rim);float br=1+.05*sin(Time*6.283185/300.);return float4(max(col*br*Brightness,0),1);}
-float4 Down(VOut i):SV_Target{uint w,h;T0.GetDimensions(w,h);float2 d=.75/float2(w,h);float3 v=0;[unroll]for(int y=-1;y<=1;y++){[unroll]for(int x=-1;x<=1;x++){float3 c=T0.SampleLevel(LinearClamp,i.uv+float2(x,y)*d,0).rgb;v+=(Parity==0?max(c-.65,0):c)*(x==0?2:1)*(y==0?2:1)/16.;}}return float4(v,1);}
+// Dark-field transmission and broad/narrow softbox reflections; glyphs are still material only.
+float3 phaseLight(float3 c){float3 a=float3(.82,.24,.055),b=float3(.055,.075,.105),d=float3(.045,.48,1.35);if(Palette>.5&&Palette<1.5){a=float3(.74,.08,.28);d=float3(.05,1.15,.59);}else if(Palette>1.5){a=float3(.025,.36,.68);d=float3(1.45,.63,.075); }return c.x*a+c.y*b+c.z*d;}
+float4 Scene(VOut i):SV_Target{
+ float2 uv=i.uv,d=1./N;float H=thick(uv),L=thick(uv-float2(d.x,0)),R=thick(uv+float2(d.x,0)),U=thick(uv-float2(0,d.y)),D=thick(uv+float2(0,d.y));
+ float hx=(thick(uv+float2(d.x,-d.y))+2*R+thick(uv+d)-thick(uv-d)-2*L-thick(uv+float2(-d.x,d.y)))/8.;
+ float hy=(thick(uv+float2(-d.x,d.y))+2*D+thick(uv+d)-thick(uv-d)-2*U-thick(uv+float2(d.x,-d.y)))/8.;
+ float3 c=saturate(T0.SampleLevel(LinearClamp,uv,0).xyz);float slope=6.*clamp(N/256.,.5,2.);float3 normal=normalize(float3(-hx*slope,-hy*slope,1.));float n=1.33+.14*c.y;
+ float2 ruv=uv+refract(float3(0,0,-1),normal,1/n).xy*.028;
+ float3 gx=(T0.SampleLevel(LinearClamp,uv+float2(d.x,0),0).xyz-T0.SampleLevel(LinearClamp,uv-float2(d.x,0),0).xyz)*.5;
+ float3 gy=(T0.SampleLevel(LinearClamp,uv+float2(0,d.y),0).xyz-T0.SampleLevel(LinearClamp,uv-float2(0,d.y),0).xyz)*.5;
+ float edge=saturate(2.6*sqrt(dot(gx,gx)+dot(gy,gy)));float fres=.025+.975*pow(1-normal.z,5);
+ float2 xx=ddx(ruv)/max(1e-8,abs(ddx(uv.x))),yy=ddy(ruv)/max(1e-8,abs(ddy(uv.y)));float focus=clamp(1/max(.45,abs(xx.x*yy.y-xx.y*yy.x)),.72,1.75);
+ float curvature=L+R+U+D-4*H;float3 transmission=exp(-absorption(c)*max(.18,.32+.65*H));
+ float3 col=phaseLight(c)*(.62+.52*transmission)*ledPlate(ruv)*lerp(1,focus,.52)*clamp(1-.48*curvature,.75,1.35);
+ col*=1-.34*edge;
+ float soft=pow(saturate(dot(normal,normalize(float3(-.38,-.50,.78)))),14);
+ float sharp=pow(saturate(dot(normal,normalize(float3(.45,-.28,.85)))),90);
+ col+=edge*(.24*soft*float3(.75,.86,1.)+.48*sharp*float3(1.,.91,.73)+.16*fres);
+ col+=phaseLight(c)*edge*.14;
+ float2 p=uv-.5;float vig=exp(-1.85*dot(p,p));float rd=min(min(uv.x,1-uv.x),min(uv.y,1-uv.y));
+ float glass=smoothstep(.004,.045,rd);float rim=.017*exp(-pow((rd-.009)/.004,2));col=col*vig*glass+rim*float3(.68,.82,1.);
+ return float4(max(col*Brightness*(1+.025*sin(Time*.020944)),0),1);
+}
+float4 Down(VOut i):SV_Target{uint w,h;T0.GetDimensions(w,h);float2 d=.75/float2(w,h);float3 v=0;[unroll]for(int y=-1;y<=1;y++){[unroll]for(int x=-1;x<=1;x++){float3 c=T0.SampleLevel(LinearClamp,i.uv+float2(x,y)*d,0).rgb;v+=(Parity==0?max(c-.48,0):c)*(x==0?2:1)*(y==0?2:1)/16.;}}return float4(v,1);}
 float3 aces(float3 x){return saturate(x*(2.51*x+.03)/(x*(2.43*x+.59)+.14));}
-float4 Composite(VOut i):SV_Target{float2 p=i.uv-.5;float r=dot(p,p);float2 ab=p*r*.006;float3 c=float3(T0.SampleLevel(LinearClamp,i.uv+ab,0).r,T0.SampleLevel(LinearClamp,i.uv,0).g,T0.SampleLevel(LinearClamp,i.uv-ab,0).b);float3 bloom=T1.SampleLevel(LinearClamp,i.uv,0).rgb*.25+T2.SampleLevel(LinearClamp,i.uv,0).rgb*.25+T3.SampleLevel(LinearClamp,i.uv,0).rgb*.20+T4.SampleLevel(LinearClamp,i.uv,0).rgb*.18+T5.SampleLevel(LinearClamp,i.uv,0).rgb*.12;c=pow(aces(c+.22*bloom),1/2.2);float grain=hash((uint2)i.pos.xy,193)-.5;return float4(saturate(c+grain*.018),1);}
+float4 Composite(VOut i):SV_Target{float2 p=i.uv-.5;float r=dot(p,p);float2 ab=p*r*.0015;float3 c=float3(T0.SampleLevel(LinearClamp,i.uv+ab,0).r,T0.SampleLevel(LinearClamp,i.uv,0).g,T0.SampleLevel(LinearClamp,i.uv-ab,0).b);float3 bloom=T1.SampleLevel(LinearClamp,i.uv,0).rgb*.25+T2.SampleLevel(LinearClamp,i.uv,0).rgb*.25+T3.SampleLevel(LinearClamp,i.uv,0).rgb*.20+T4.SampleLevel(LinearClamp,i.uv,0).rgb*.18+T5.SampleLevel(LinearClamp,i.uv,0).rgb*.12;c=pow(aces(c+.31*bloom),1/2.2);float grain=hash((uint2)i.pos.xy,193)-.5;return float4(saturate(c+grain*.003),1);}

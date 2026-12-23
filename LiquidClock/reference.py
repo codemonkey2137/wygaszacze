@@ -206,10 +206,10 @@ def mask(n,label):
     im=Image.new('L',(n,n)); d=ImageDraw.Draw(im)
     fontpath='/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf'
     if not os.path.exists(fontpath): fontpath='arialbd.ttf'
-    size=round(n*.33 if len(label)<=5 else n*.215)
+    size=round(n*.40 if len(label)<=5 else n*.27)
     while True:
         f=ImageFont.truetype(fontpath,size); bb=d.textbbox((0,0),label,font=f,stroke_width=0)
-        if bb[2]-bb[0]<=n*.91: break
+        if bb[2]-bb[0]<=n*.88: break
         size-=1
     d.text(((n-bb[2]+bb[0])/2-bb[0],(n-bb[3]+bb[1])/2-bb[1]),label,font=f,fill=255)
     m=np.asarray(im)>100; sd=distance_transform_edt(~m)-distance_transform_edt(m)
@@ -229,29 +229,31 @@ def render(c,t,sz=480):
     from scipy.ndimage import sobel, laplace
     h=zoom(thick,sz/n,order=1,prefilter=False)[:sz,:sz]; hx=zoom(sobel(thick,axis=1,mode='nearest')/8,sz/n,order=1,prefilter=False)[:sz,:sz]; hy=zoom(sobel(thick,axis=0,mode='nearest')/8,sz/n,order=1,prefilter=False)[:sz,:sz]
     curvature=zoom(laplace(thick,mode='nearest'),sz/n,order=1,prefilter=False)[:sz,:sz]
-    nx=-hx*8; ny=-hy*8; nz=1/np.sqrt(1+nx*nx+ny*ny); nx*=nz; ny*=nz
+    slope=6*np.clip(n/256,.5,2); nx=-hx*slope; ny=-hy*slope; nz=1/np.sqrt(1+nx*nx+ny*ny); nx*=nz; ny*=nz
     interface=np.zeros((n,n),np.float32)
     for k in range(3):
         interface+=(sobel(c[:,:,k],axis=1,mode='nearest')/8)**2+(sobel(c[:,:,k],axis=0,mode='nearest')/8)**2
-    edge=np.clip(zoom(np.sqrt(interface),sz/n,order=1,prefilter=False)[:sz,:sz]*3.6,0,1); index=1.33+.14*z[:,:,1]; eta=1/index; f0=((index-1)/(index+1))**2; fres=f0+(1-f0)*(1-nz)**5
-    snell=np.sqrt(np.maximum(0,1-eta*eta*(1-nz*nz)))-eta*nz; rx=x-nx*snell*.018; ry=y-ny*snell*.018
+    edge=np.clip(zoom(np.sqrt(interface),sz/n,order=1,prefilter=False)[:sz,:sz]*2.6,0,1); index=1.33+.14*z[:,:,1]; eta=1/index; f0=((index-1)/(index+1))**2; fres=.025+.975*(1-nz)**5
+    snell=np.sqrt(np.maximum(0,1-eta*eta*(1-nz*nz)))-eta*nz; rx=x-nx*snell*.028; ry=y-ny*snell*.028
     jxx=np.gradient(rx,axis=1)*sz; jyy=np.gradient(ry,axis=0)*sz; jxy=np.gradient(rx,axis=0)*sz; jyx=np.gradient(ry,axis=1)*sz; focus=np.clip(1/np.maximum(.35,np.abs(jxx*jyy-jxy*jyx)),.65,2.1)
-    cell=max(3,sz/100); xx=rx*sz/cell*2*np.pi; yy=ry*sz/cell*2*np.pi
-    led=.91+.09*np.cos(xx)*np.cos(yy); light=(.93+.2046*np.exp(-((rx-.48)**2+(ry-.40)**2)*6))*led
-    stripe=1+.018*np.cos(xx[:,:,None]+np.array([0,2.0944,4.18879])); white=np.array([1.05+.025*np.sin(t*.008),1.,.92-.025*np.sin(t*.008)])
+    cell=max(4,sz/85); xx=rx*sz/cell*2*np.pi; yy=ry*sz/cell*2*np.pi
+    light=(.62+.52*np.exp(-5.5*((rx-.48)**2+(ry-.43)**2)))*(1-.018*(1-np.cos(xx)*np.cos(yy)))
     absorp=np.array([[.08,1.25,4.2],[.035,.055,.10],[3.7,1.05,.10]],np.float32)
-    col=np.exp(-(z@absorp)*(.55+1.35*h[:,:,None]))*light[:,:,None]*stripe*white
-    col*=np.exp(-3.1*edge[:,:,None])*(1-.65*fres[:,:,None])*np.clip(1-1.15*curvature,.55,1.5)[:,:,None]*focus[:,:,None]
-    spec=np.maximum(0,nx*(-.30)+ny*(-.37)+nz*.88)**36; col+=.32*spec[:,:,None]*edge[:,:,None]
-    for k,w in enumerate((.65,.53,.46)): col[:,:,k]+=.032*edge*(.5+.5*np.cos(4*np.pi*index*(.15+.22*h)*nz/w))
-    vig=np.clip(1-.55*((x-.5)**2+(y-.5)**2),0,1); border=np.minimum(np.minimum(x,1-x),np.minimum(y,1-y)); rim=np.clip((border-.018)*100,0,1)
-    col=col*vig[:,:,None]*rim[:,:,None]+(.022+.06*np.exp(-((border-.013)/.004)**2))[:,:,None]*(1-rim[:,:,None]); col*=1+.05*np.sin(t*2*np.pi/300)
-    bright=np.maximum(col-.65,0); glow=np.zeros_like(col)
+    tint=z@np.array([[.82,.24,.055],[.055,.075,.105],[.045,.48,1.35]],np.float32)
+    transmission=np.exp(-(z@absorp)*np.maximum(.18,.32+.65*h[:,:,None]))
+    col=tint*(.62+.52*transmission)*light[:,:,None]*np.array([1.02,1.,.98])* (.48+.52*focus[:,:,None])*np.clip(1-.48*curvature,.75,1.35)[:,:,None]*(1-.34*edge[:,:,None])
+    soft=np.maximum(0,(nx*(-.38)+ny*(-.50)+nz*.78)/np.sqrt(.38**2+.50**2+.78**2))**14
+    sharp=np.maximum(0,(nx*.45+ny*(-.28)+nz*.85)/np.sqrt(.45**2+.28**2+.85**2))**90
+    col+=edge[:,:,None]*(.24*soft[:,:,None]*np.array([.75,.86,1.])+.48*sharp[:,:,None]*np.array([1.,.91,.73])+.16*fres[:,:,None]+.14*tint)
+    vig=np.exp(-1.85*((x-.5)**2+(y-.5)**2)); border=np.minimum(np.minimum(x,1-x),np.minimum(y,1-y)); glass=np.clip((border-.004)/.041,0,1); glass=glass*glass*(3-2*glass)
+    col=col*vig[:,:,None]*glass[:,:,None]+(.017*np.exp(-((border-.009)/.004)**2))[:,:,None]*np.array([.68,.82,1.])
+    col*=1+.025*np.sin(t*.020944)
+    bright=np.maximum(col-.48,0); glow=np.zeros_like(col)
     for weight,blur in zip((.25,.25,.20,.18,.12),(1.2,2.4,4.8,9.6,19.2)):
         # Low-resolution Gaussian approximates the corresponding GPU pyramid level.
         step=max(1,int(blur/1.2)); low=bright[::step,::step]; low=gaussian_filter(low,(1.2,1.2,0)); g=zoom(low,(sz/low.shape[0],sz/low.shape[1],1),order=1,prefilter=False)[:sz,:sz]; glow+=weight*g
-    col+=.22*glow; col=(col*(2.51*col+.03))/(col*(2.43*col+.59)+.14); col=np.power(np.clip(col,0,1),1/2.2)
-    noise=(np.mod(np.sin(X*12.9898+Y*78.233)*43758.5453,1)-.5)*.018
+    col+=.31*glow; col=(col*(2.51*col+.03))/(col*(2.43*col+.59)+.14); col=np.power(np.clip(col,0,1),1/2.2)
+    noise=(np.mod(np.sin(X*12.9898+Y*78.233)*43758.5453,1)-.5)*.003
     return Image.fromarray(np.uint8(np.clip(col+noise[:,:,None],0,1)*255),'RGB')
 def run(out,frames=240,n=N,spinodal=False):
     start=time.perf_counter(); c=init_spinodal(n) if spinodal else init(n); v=np.zeros((n,n,2),np.float32); p=np.zeros((n,n),np.float32); mass0=c.sum(axis=(0,1),dtype=np.float64); pics=[]; stats=[]; maxcfl=0.; maxres=0.; minv=1.; maxv=0.; sumerr=0.; maxdrift=0.; maxdrift_after=0.; start_frames=0.; integral=0.; lam=50.; oldlabel=''; steps=0; invalid=0; maxcorr=-1.; trace=[]; cycles_total=0; mass_at_times=[]
