@@ -32,9 +32,43 @@ Kompilacja nie potwierdza jeszcze wyglądu na fizycznym Windows. [Status generow
 
 GIF-y oznaczone jako podgląd CPU nie są nagraniami plików `.scr`; pochodzą z referencji numerycznych danego projektu.
 
+<!-- real-previews-start -->
+## Podglądy z uruchomionego kodu
+
+Animacje poniżej pochodzą z rzeczywistego wykonania silnika; nie są wizualizacjami AI ani potwierdzonymi nagraniami Windows SCR.
+
+### Ignis Horologium
+
+Referencja CPU spalania.
+
+<img src="ignis/docs/previews/ignis.gif" width="480" alt="Ignis Horologium">
+
+[Kod i dokumentacja](ignis/README.md)
+
+
+### LiquidClock
+
+Referencja CPU cieczy.
+
+<img src="LiquidClock/docs/previews/liquidclock.gif" width="480" alt="LiquidClock">
+
+[Kod i dokumentacja](LiquidClock/README.md)
+
+
+### MateriaLab
+
+Ten sam solver C++ co SCR, tryb ferrofluidu.
+
+<img src="MateriaLab/docs/previews/materialab.gif" width="480" alt="MateriaLab">
+
+[Kod i dokumentacja](MateriaLab/README.md)
+
+
+<!-- real-previews-end -->
+
 ## Galeria wszystkich animowanych GIF-ów
 
-16 animacji zapisanych w repozytorium. Wszystkie są osadzone bezpośrednio, bez zewnętrznego hostingu. Są to podglądy referencji CPU, nie nagrania natywnych wygaszaczy Windows.
+19 animacji zapisanych w repozytorium. Wszystkie są osadzone bezpośrednio, bez zewnętrznego hostingu. Są to podglądy referencji CPU, nie nagrania natywnych wygaszaczy Windows.
 
 ### MateriumClock — 12 materiałów
 
