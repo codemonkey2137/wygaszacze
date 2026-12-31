@@ -124,7 +124,7 @@ float3 limited(int2 p,int d){int2 q=p+(d==0?E:S);if(!inside(p,N)||!inside(q,N))r
 struct VOut{float4 pos:SV_Position;float2 uv:TEXCOORD0;};
 VOut VSMain(uint id:SV_VertexID){VOut o;float2 q=float2((id<<1)&2,id&2);o.pos=float4(q*float2(2,-2)+float2(-1,1),0,1);o.uv=q;return o;}
 float thick(float2 uv){return T1.SampleLevel(LinearClamp,uv,0).x;}
-float3 ledPlate(float2 uv){float2 p=uv-float2(.48,.43);float lamp=.62+.52*exp(-5.5*dot(p,p));float cell=max(4.,Screen.y/85.);float2 q=uv*Screen/cell*6.283185;float mesh=1.-Led*.018*(1.-cos(q.x)*cos(q.y));return lamp*mesh*float3(1.02,1.,.98);}
+float3 ledPlate(float2 uv){float2 p=uv-float2(.48,.43);float lamp=.62+.52*exp(-5.5*dot(p,p));float cell=max(4.,Screen.y/85.);float2 q=uv*Screen/cell*6.283185;float mesh=1.-Led*.075*(1.-cos(q.x)*cos(q.y));return lamp*mesh*float3(1.02,1.,.98);}
 float3 absorption(float3 c){float3 a=float3(.08,1.25,4.2),b=float3(.035,.055,.10),d=float3(3.7,1.05,.10);if(Palette>.5&&Palette<1.5){a=float3(.20,2.3,.85);d=float3(2.2,.20,1.8);}else if(Palette>1.5){a=float3(2.2,.45,.12);d=float3(.13,1.5,2.35);b=float3(.22,.15,.08);}return c.x*a+c.y*b+c.z*d;}
 // Dark-field transmission and broad/narrow softbox reflections; glyphs are still material only.
 float3 phaseLight(float3 c){float3 a=float3(.82,.24,.055),b=float3(.055,.075,.105),d=float3(.045,.48,1.35);if(Palette>.5&&Palette<1.5){a=float3(.74,.08,.28);d=float3(.05,1.15,.59);}else if(Palette>1.5){a=float3(.025,.36,.68);d=float3(1.45,.63,.075); }return c.x*a+c.y*b+c.z*d;}
@@ -143,7 +143,7 @@ float4 Scene(VOut i):SV_Target{
  col*=1-.34*edge;
  float soft=pow(saturate(dot(normal,normalize(float3(-.38,-.50,.78)))),14);
  float sharp=pow(saturate(dot(normal,normalize(float3(.45,-.28,.85)))),90);
- col+=edge*(.24*soft*float3(.75,.86,1.)+.48*sharp*float3(1.,.91,.73)+.16*fres);
+ col+=edge*(.24*soft*float3(.75,.86,1.)+.66*sharp*float3(1.,.91,.73)+.16*fres);
  col+=phaseLight(c)*edge*.14;
  float2 p=uv-.5;float vig=exp(-1.85*dot(p,p));float rd=min(min(uv.x,1-uv.x),min(uv.y,1-uv.y));
  float glass=smoothstep(.004,.045,rd);float rimOffset=(rd-.009)/.004;float rim=.017*exp(-rimOffset*rimOffset);col=col*vig*glass+rim*float3(.68,.82,1.);

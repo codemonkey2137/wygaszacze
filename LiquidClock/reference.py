@@ -237,14 +237,14 @@ def render(c,t,sz=480):
     snell=np.sqrt(np.maximum(0,1-eta*eta*(1-nz*nz)))-eta*nz; rx=x-nx*snell*.028; ry=y-ny*snell*.028
     jxx=np.gradient(rx,axis=1)*sz; jyy=np.gradient(ry,axis=0)*sz; jxy=np.gradient(rx,axis=0)*sz; jyx=np.gradient(ry,axis=1)*sz; focus=np.clip(1/np.maximum(.35,np.abs(jxx*jyy-jxy*jyx)),.65,2.1)
     cell=max(4,sz/85); xx=rx*sz/cell*2*np.pi; yy=ry*sz/cell*2*np.pi
-    light=(.62+.52*np.exp(-5.5*((rx-.48)**2+(ry-.43)**2)))*(1-.018*(1-np.cos(xx)*np.cos(yy)))
+    light=(.62+.52*np.exp(-5.5*((rx-.48)**2+(ry-.43)**2)))*(1-.075*(1-np.cos(xx)*np.cos(yy)))
     absorp=np.array([[.08,1.25,4.2],[.035,.055,.10],[3.7,1.05,.10]],np.float32)
     tint=z@np.array([[.82,.24,.055],[.055,.075,.105],[.045,.48,1.35]],np.float32)
     transmission=np.exp(-(z@absorp)*np.maximum(.18,.32+.65*h[:,:,None]))
-    col=tint*(.62+.52*transmission)*light[:,:,None]*np.array([1.02,1.,.98])* (.48+.52*focus[:,:,None])*np.clip(1-.48*curvature,.75,1.35)[:,:,None]*(1-.34*edge[:,:,None])
+    col=tint*(.62+.52*transmission)*light[:,:,None]*np.array([1.02,1.,.98])* (.48+.52*focus[:,:,None])*np.clip(1-.48*curvature,.75,1.35)[:,:,None]*(1-.48*edge[:,:,None])
     soft=np.maximum(0,(nx*(-.38)+ny*(-.50)+nz*.78)/np.sqrt(.38**2+.50**2+.78**2))**14
     sharp=np.maximum(0,(nx*.45+ny*(-.28)+nz*.85)/np.sqrt(.45**2+.28**2+.85**2))**90
-    col+=edge[:,:,None]*(.24*soft[:,:,None]*np.array([.75,.86,1.])+.48*sharp[:,:,None]*np.array([1.,.91,.73])+.16*fres[:,:,None]+.14*tint)
+    col+=edge[:,:,None]*(.24*soft[:,:,None]*np.array([.75,.86,1.])+.66*sharp[:,:,None]*np.array([1.,.91,.73])+.16*fres[:,:,None]+.14*tint)
     vig=np.exp(-1.85*((x-.5)**2+(y-.5)**2)); border=np.minimum(np.minimum(x,1-x),np.minimum(y,1-y)); glass=np.clip((border-.004)/.041,0,1); glass=glass*glass*(3-2*glass)
     col=col*vig[:,:,None]*glass[:,:,None]+(.017*np.exp(-((border-.009)/.004)**2))[:,:,None]*np.array([.68,.82,1.])
     col*=1+.025*np.sin(t*.020944)

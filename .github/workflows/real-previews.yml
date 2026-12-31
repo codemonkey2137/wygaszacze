@@ -1,0 +1,125 @@
+name: Capture real screensaver engines
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/real-previews.yml'
+      - 'tools/capture_browser.py'
+      - 'tools/ppm_to_gif.py'
+      - 'MateriaLab/capture.cpp'
+permissions:
+  contents: write
+concurrency:
+  group: real-previews
+  cancel-in-progress: false
+jobs:
+  capture:
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [ignis, liquidclock, chronolej, laciaty, materialab]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Dependencies
+        run: |
+          python -m pip install 'numpy<2.3' 'numba>=0.60,<0.62' scipy Pillow playwright
+          sudo apt-get update
+          sudo apt-get install -y fonts-dejavu-core ffmpeg
+      - name: Run existing project engine and capture
+        env:
+          PROJECT: ${{ matrix.project }}
+        run: |
+          set -eu
+          mkdir -p generated/$PROJECT
+          case "$PROJECT" in
+            ignis) python ignis/reference.py --out generated/ignis/ignis.gif --pre 10 --duration 10 ;;
+            liquidclock) python LiquidClock/reference.py --out generated/liquidclock/liquidclock.gif --frames 200 --grid 192 ;;
+            chronolej|laciaty)
+              python -m playwright install --with-deps chromium
+              python -m http.server 8765 --bind 127.0.0.1 > /tmp/preview-server.log 2>&1 &
+              trap 'kill $! || true' EXIT
+              if [ "$PROJECT" = chronolej ]; then
+                python tools/capture_browser.py Chronolej/index.html '#screen' generated/chronolej/chronolej.gif
+              else
+                python tools/capture_browser.py LaciatyZegar/web/index.html '#view' generated/laciaty/laciaty.gif
+              fi ;;
+            materialab)
+              g++ -std=c++20 -O3 -I MateriaLab MateriaLab/capture.cpp -o /tmp/materia-capture
+              /tmp/materia-capture 0 /tmp/materia-frames
+              python tools/ppm_to_gif.py /tmp/materia-frames generated/materialab/materialab.gif ;;
+          esac
+          python - <<'PY'
+          import os,pathlib
+          from PIL import Image,ImageChops
+          root=pathlib.Path('generated')/os.environ['PROJECT']
+          f=root/(os.environ['PROJECT']+'.gif')
+          with Image.open(f) as im:
+              assert im.n_frames>1
+              first=im.convert('RGB')
+              assert any((im.seek(i), ImageChops.difference(first,im.convert('RGB')).getbbox())[1] for i in range(1,im.n_frames))
+              print(f,im.size,im.n_frames,f.stat().st_size)
+          assert f.stat().st_size < 20_000_000
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: real-preview-${{ matrix.project }}
+          path: generated/${{ matrix.project }}/*.gif
+          if-no-files-found: error
+  publish:
+    needs: capture
+    if: always() && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: real-preview-*
+          path: captured
+      - name: Embed only captured animations that actually exist
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          items=[('ignis','Ignis Horologium','ignis','Referencja CPU spalania'),('chronolej','Chronolej','Chronolej','Nagranie działającego portu WebGL2'),('liquidclock','LiquidClock','LiquidClock','Referencja CPU cieczy'),('laciaty','Łaciaty Zegar','LaciatyZegar','Nagranie działającego portu Canvas 2D'),('materialab','MateriaLab','MateriaLab','Ten sam solver C++ co SCR, tryb ferrofluidu')]
+          import shutil,re
+          for key,title,folder,kind in items:
+              source=Path('captured')/('real-preview-'+key)/(key+'.gif')
+              dest=Path(folder)/'docs/previews'/(key+'.gif')
+              if source.exists():
+                  dest.parent.mkdir(parents=True,exist_ok=True)
+                  shutil.copyfile(source,dest)
+          root=Path('README.md')
+          s=root.read_text()
+          s=re.sub(r'<!-- real-previews-start -->.*?<!-- real-previews-end -->\n*','',s,flags=re.S)
+          lines=['<!-- real-previews-start -->','## Podglądy z uruchomionego kodu','','Animacje poniżej pochodzą z rzeczywistego wykonania silnika; nie są wizualizacjami AI ani potwierdzonymi nagraniami Windows SCR.','']
+          for key,title,folder,kind in items:
+              dest=Path(folder)/'docs/previews'/(key+'.gif')
+              if dest.exists():
+                  lines.extend(['### '+title,'',kind+'.','','<img src="'+dest.as_posix()+'" width="480" alt="'+title+'">','','[Kod i dokumentacja]('+folder+'/README.md)','',''])
+          if len(lines)>5:
+              lines+=['<!-- real-previews-end -->','','']
+              mark='## Galeria wszystkich animowanych GIF-ów'
+              s=s.replace(mark,'\n'.join(lines)+mark,1) if mark in s else s+'\n'+'\n'.join(lines)
+              total=len(set(re.findall(r'<img src="([^"]+\.gif)"',s)))
+              s=re.sub(r'\d+ animacji zapisanych w repozytorium\.',str(total)+' animacji zapisanych w repozytorium.',s,count=1)
+              root.write_text(s)
+          PY
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add README.md
+          for d in ignis Chronolej LiquidClock LaciatyZegar MateriaLab; do
+            if [ -d "$d/docs/previews" ]; then git add -f "$d/docs/previews/"*.gif; fi
+          done
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m 'Embed genuine engine captures in README'
+          for i in 1 2 3; do
+            git pull --rebase origin main && git push origin HEAD:main && exit 0
+          done
+          exit 1

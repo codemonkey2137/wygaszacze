@@ -277,6 +277,11 @@ private:
             shifted.Transform(&shadow);
             g.FillPath(&softShadow, &shifted);
             g.FillPath(&patch, &path);
+            RectF bounds; path.GetBounds(&bounds);
+            if (bounds.Width > 1 && bounds.Height > 1) {
+                LinearGradientBrush gloss(PointF(bounds.X, bounds.Y), PointF(bounds.X+bounds.Width*.65f, bounds.Y+bounds.Height), Color(95,255,243,216), Color(105,0,0,0));
+                g.FillPath(&gloss, &path);
+            }
             g.DrawPath(&edge, &path);
         }
         if (fur_) g.DrawImage(fur_.get(), 0, 0, renderW_, renderH_);
@@ -367,7 +372,7 @@ private:
             Pen outline(coat.outline, std::max(2.2f, mon.Height * 0.0058f));
             outline.SetLineJoin(LineJoinRound);
             g.DrawPath(&outline, &clockPath);
-            Pen inner(Color(52, 255, 255, 255), std::max(0.7f, mon.Height * 0.0014f));
+            Pen inner(Color(105, 255, 244, 224), std::max(0.7f, mon.Height * 0.0014f));
             g.DrawPath(&inner, &clockPath);
         }
     }
