@@ -3,13 +3,25 @@
 Eksperymentalne wygaszacze Windows (.scr) oraz ich niezależne podglądy przeglądarkowe. Repozytorium jest publiczne.
 
 
+## Najnowsza przebudowa rendererów
+
+[Łaciaty Zegar — nowy tryb ciekłej materii](LaciatyZegar/web/liquid.html) · [Test i opis](LaciatyZegar/README.md).
+
+Ukończone kompilacje Windows (artefakty ZIP):
+- [IgnisHorologium.scr — wydanie](https://github.com/codemonkey2137/wygaszacze/releases/download/ignis-v0.3-673a1142/IgnisHorologium.scr)
+- [LiquidClock — SCR](https://github.com/codemonkey2137/wygaszacze/actions/runs/53031501379/artifacts/18357950091)
+- [Łaciaty Zegar — SCR, klasyczny renderer](https://github.com/codemonkey2137/wygaszacze/actions/runs/53031501233/artifacts/18357436305)
+- [MateriaLab — SCR](https://github.com/codemonkey2137/wygaszacze/actions/runs/53031501235/artifacts/18356347974)
+
+Kompilacja nie potwierdza jeszcze wyglądu na fizycznym Windows. [Status generowania rzeczywistych GIF-ów](https://github.com/codemonkey2137/wygaszacze/actions/workflows/real-previews.yml).
+
 ## Zestawienie wygaszaczy
 
 | Nazwa | Miniatura / podgląd | Bezpośrednie pobranie |
 |---|---|---|
 | MazeBallSaver 1.0.0 | [GIF 50 fps](#mazeballsaver--labirynt-2d--3d) | [MazeBallSaver.scr](https://github.com/codemonkey2137/wygaszacze/releases/download/maze-ball-v1.0.0/MazeBallSaver.scr) |
 | MateriumClock 1.0.2 | [12 GIF-ów](#materiumclock--12-materiałów) | [MateriumClock.scr](https://github.com/codemonkey2137/wygaszacze/releases/download/materium-v1.0.2/MateriumClock.scr) |
-| Ignis Horologium 0.3 | podgląd: `ignis/preview.html` | [IgnisHorologium.scr](https://github.com/codemonkey2137/wygaszacze/releases/download/ignis-v0.3-310ff8df/IgnisHorologium.scr) |
+| Ignis Horologium 0.3 | podgląd: `ignis/preview.html` | [IgnisHorologium.scr](https://github.com/codemonkey2137/wygaszacze/releases/download/ignis-v0.3-673a1142/IgnisHorologium.scr) |
 | Cosmic Lava 0.1 | [GIF](#cosmic-lava--kosmiczna-lampa) | brak SCR; [wydanie GIF](https://github.com/codemonkey2137/wygaszacze/releases/tag/cosmic-lava-v0.1) |
 | Chronolej XIX | podgląd: `Chronolej/index.html` | brak zweryfikowanego assetu SCR w Releases |
 | LiquidClock 1.5 | podgląd: `LiquidClock/web/index.html` | brak stałego, zweryfikowanego assetu SCR w Releases |
@@ -82,7 +94,7 @@ Pozostałe projekty mają podglądy HTML lub dokumentację, ale w bieżącym drz
 
 ## Ignis Horologium 0.3
 
-[**Pobierz IgnisHorologium.scr (Windows x64)**](https://github.com/codemonkey2137/wygaszacze/releases/download/ignis-v0.3-310ff8df/IgnisHorologium.scr)
+[**Pobierz IgnisHorologium.scr (Windows x64)**](https://github.com/codemonkey2137/wygaszacze/releases/download/ignis-v0.3-673a1142/IgnisHorologium.scr)
 
 Zegar na podartych skrawkach papieru, spalanie termochemiczne i symulacja płynu. Wersja badawcza; kompilacja Windows x64 i HLSL przeszła, uruchomienie na fizycznym Windows nie zostało sprawdzone. Podgląd HTML nie wykonuje plików SCR.
 
