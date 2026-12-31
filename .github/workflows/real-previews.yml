@@ -8,6 +8,7 @@ on:
       - 'tools/capture_browser.py'
       - 'tools/ppm_to_gif.py'
       - 'MateriaLab/capture.cpp'
+      - 'LaciatyZegar/web/liquid.html'
 permissions:
   contents: write
 concurrency:
@@ -18,7 +19,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        project: [ignis, liquidclock, chronolej, laciaty, materialab]
+        project: [ignis, liquidclock, chronolej, laciaty, laciaty-liquid, materialab]
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -40,12 +41,14 @@ jobs:
           case "$PROJECT" in
             ignis) python ignis/reference.py --out generated/ignis/ignis.gif --pre 10 --duration 10 ;;
             liquidclock) python LiquidClock/reference.py --out generated/liquidclock/liquidclock.gif --frames 200 --grid 192 ;;
-            chronolej|laciaty)
+            chronolej|laciaty|laciaty-liquid)
               python -m playwright install --with-deps chromium
               python -m http.server 8765 --bind 127.0.0.1 > /tmp/preview-server.log 2>&1 &
               trap 'kill $! || true' EXIT
               if [ "$PROJECT" = chronolej ]; then
                 python tools/capture_browser.py Chronolej/index.html '#screen' generated/chronolej/chronolej.gif
+              elif [ "$PROJECT" = laciaty-liquid ]; then
+                python tools/capture_browser.py LaciatyZegar/web/liquid.html '#view' generated/laciaty-liquid/laciaty-liquid.gif
               else
                 python tools/capture_browser.py LaciatyZegar/web/index.html '#view' generated/laciaty/laciaty.gif
               fi ;;
@@ -87,7 +90,7 @@ jobs:
         run: |
           python - <<'PY'
           from pathlib import Path
-          items=[('ignis','Ignis Horologium','ignis','Referencja CPU spalania'),('chronolej','Chronolej','Chronolej','Nagranie działającego portu WebGL2'),('liquidclock','LiquidClock','LiquidClock','Referencja CPU cieczy'),('laciaty','Łaciaty Zegar','LaciatyZegar','Nagranie działającego portu Canvas 2D'),('materialab','MateriaLab','MateriaLab','Ten sam solver C++ co SCR, tryb ferrofluidu')]
+          items=[('ignis','Ignis Horologium','ignis','Referencja CPU spalania'),('chronolej','Chronolej','Chronolej','Nagranie działającego portu WebGL2'),('liquidclock','LiquidClock','LiquidClock','Referencja CPU cieczy'),('laciaty','Łaciaty Zegar','LaciatyZegar','Nagranie działającego portu Canvas 2D'),('laciaty-liquid','Łaciaty Zegar — ciekła materia','LaciatyZegar','Nagranie nowej trójfazowej symulacji CPU w przeglądarce'),('materialab','MateriaLab','MateriaLab','Ten sam solver C++ co SCR, tryb ferrofluidu')]
           import shutil,re
           for key,title,folder,kind in items:
               source=Path('captured')/('real-preview-'+key)/(key+'.gif')

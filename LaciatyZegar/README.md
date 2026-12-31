@@ -61,3 +61,10 @@ powershell -ExecutionPolicy Bypass -File scripts\uninstall.ps1
 ## Licencja
 
 MIT.
+
+
+## Ciekła materia — nowy tryb eksperymentalny
+
+[Uruchom samodzielny port HTML](web/liquid.html). Klasyczny tryb skóry pozostaje w `web/index.html`.
+
+Trzy pola fazowe (krem, czarny pigment, tło) ewoluują według zdyskretyzowanego zachowawczego równania Cahn–Hilliarda na siatce 144×90. Przepływy na ścianach mają przeciwne znaki, a ogranicznik nie pozwala zużyć więcej niż 24,9% lokalnej fazy na ścianę. Krok 0,045 < konserwatywne ograniczenie 0,07716. Maska zegara jest potencjałem chemicznym, nie warstwą tekstową renderowaną na wierzchu. Optyka wykorzystuje pochodne wysokości i odbicia. Test lokalnego Chromium: 490 kroków, dryf maks. 0,000002807%, błąd sumy faz 0,000007835, brak błędów JS i NaN. Drobne wartości ujemne na poziomie FP32. Nie jest to pełna hydrodynamika ani port tej funkcji do natywnego SCR; nie ma gwarancji czasu przeformowania cyfr. Zastosowano umowną studnię utrzymującą kształt i przybliżone oświetlenie. GIF generuje workflow real-previews z faktycznego kodu.
