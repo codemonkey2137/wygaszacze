@@ -55,6 +55,24 @@ Referencja CPU cieczy.
 [Kod i dokumentacja](LiquidClock/README.md)
 
 
+### Łaciaty Zegar
+
+Nagranie działającego portu Canvas 2D.
+
+<img src="LaciatyZegar/docs/previews/laciaty.gif" width="480" alt="Łaciaty Zegar">
+
+[Kod i dokumentacja](LaciatyZegar/README.md)
+
+
+### Łaciaty Zegar — ciekła materia
+
+Nagranie nowej trójfazowej symulacji CPU w przeglądarce.
+
+<img src="LaciatyZegar/docs/previews/laciaty-liquid.gif" width="480" alt="Łaciaty Zegar — ciekła materia">
+
+[Kod i dokumentacja](LaciatyZegar/README.md)
+
+
 ### MateriaLab
 
 Ten sam solver C++ co SCR, tryb ferrofluidu.
@@ -68,7 +86,7 @@ Ten sam solver C++ co SCR, tryb ferrofluidu.
 
 ## Galeria wszystkich animowanych GIF-ów
 
-19 animacji zapisanych w repozytorium. Wszystkie są osadzone bezpośrednio, bez zewnętrznego hostingu. Są to podglądy referencji CPU, nie nagrania natywnych wygaszaczy Windows.
+21 animacji zapisanych w repozytorium. Wszystkie są osadzone bezpośrednio, bez zewnętrznego hostingu. Są to podglądy referencji CPU, nie nagrania natywnych wygaszaczy Windows.
 
 ### MateriumClock — 12 materiałów
 
