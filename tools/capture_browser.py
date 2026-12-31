@@ -12,7 +12,7 @@ with sync_playwright() as pw:
     page.on('pageerror',lambda e: errors.append(str(e)))
     page.goto('http://127.0.0.1:8765/'+a.page,wait_until='load',timeout=120000)
     if a.selector=='#screen':
-        page.select_option('#quality','low')
+        page.evaluate("const q=document.getElementById('quality');q.value='low';q.dispatchEvent(new Event('change',{bubbles:true}))")
         page.evaluate("document.getElementById('hud').hidden=true;document.getElementById('hint').hidden=true")
         page.wait_for_timeout(12000)
         if page.locator('#fatal').is_visible(): raise RuntimeError(page.locator('#fatal').inner_text())
@@ -32,5 +32,10 @@ with sync_playwright() as pw:
     if errors: raise RuntimeError(errors)
     if not any(ImageChops.difference(frames[0],x).getbbox() for x in frames[1:]):raise RuntimeError('No frame change')
     if max(frames[0].getextrema()[0])<8 and max(frames[-1].getextrema()[0])<8:raise RuntimeError('Black canvas')
+    palette=Image.new('RGB',(480,480))
+    for i,frame in enumerate(frames[::12]):
+        tile=frame.copy();tile.thumbnail((160,120));palette.paste(tile,((i%3)*160,(i//3)*120))
+    palette=palette.quantize(colors=112)
+    frames=[im.resize((480,round(im.height*480/im.width)),Image.Resampling.LANCZOS).quantize(palette=palette,dither=Image.Dither.NONE) for im in frames]
     frames[0].save(out,save_all=True,append_images=frames[1:],duration=50,loop=0,optimize=True)
     print(out,out.stat().st_size,'bytes; capture wall seconds',time.monotonic()-start)
