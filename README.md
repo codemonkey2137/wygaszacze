@@ -1,5 +1,8 @@
 # Kolekcja wygaszaczy ekranu
 
+**[Otwórz działającą galerię WWW — podglądy na żywo i GIF-y](https://gabinet-wygaszaczy.vercel.app/)**
+
+
 Eksperymentalne wygaszacze Windows (.scr) oraz ich niezależne podglądy przeglądarkowe. Repozytorium jest publiczne.
 
 
