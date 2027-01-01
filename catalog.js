@@ -6,7 +6,7 @@ window.SAVER_CATALOG = [
     "kind": "live",
     "preview": "ignis/preview.html",
     "docs": "ignis/README.md",
-    "scr": "https://github.com/codemonkey2137/wygaszacze/releases/download/ignis-v0.3-310ff8df/IgnisHorologium.scr",
+    "scr": "https://github.com/codemonkey2137/wygaszacze/releases/download/ignis-v0.3-673a1142/IgnisHorologium.scr",
     "aliases": [
       "ignishorologium.scr"
     ],
@@ -70,9 +70,18 @@ window.SAVER_CATALOG = [
     "note": "Nowy port Canvas 2D z czasem systemowym i wyborem umaszczenia."
   },
   {
+    "id": "laciaty-liquid",
+    "title": "Łaciaty Zegar — ciekła materia",
+    "kind": "live",
+    "preview": "LaciatyZegar/web/liquid.html",
+    "docs": "LaciatyZegar/README.md",
+    "note": "Nowa trójfazowa symulacja na żywo; osobny port HTML.",
+    "aliases": []
+  },
+  {
     "id": "materialab",
     "title": "MateriaLab — 12 modeli fizycznych",
-    "kind": "docs",
+    "kind": "gif",
     "docs": "MateriaLab/README.md",
     "aliases": [
       "materialab.scr",
@@ -89,7 +98,8 @@ window.SAVER_CATALOG = [
       "electricdischarge.scr",
       "silk.scr"
     ],
-    "note": "Projekt natywny; brak osobnego portu HTML i potwierdzonego wydania binarnego."
+    "note": "Rzeczywisty przebieg natywnego solvera C++ — ferrofluid.",
+    "preview": "MateriaLab/docs/previews/materialab.gif"
   },
   {
     "id": "typewriter",
@@ -125,5 +135,32 @@ window.SAVER_CATALOG = [
       "mazeballsaver.scr"
     ],
     "note": "Rzeczywisty GIF 50 fps z referencji CPU; natywny SCR dostępny w wydaniu."
+  },
+  {
+    "id": "ignis-gif",
+    "title": "Ignis — symulacja spalania",
+    "kind": "gif",
+    "preview": "ignis/docs/previews/ignis.gif",
+    "docs": "ignis/README.md",
+    "note": "Zapis rzeczywistego przebiegu kodu, nie animacja AI.",
+    "aliases": []
+  },
+  {
+    "id": "liquidclock-gif",
+    "title": "LiquidClock — referencja CPU",
+    "kind": "gif",
+    "preview": "LiquidClock/docs/previews/liquidclock.gif",
+    "docs": "LiquidClock/README.md",
+    "note": "Zapis rzeczywistego przebiegu kodu, nie animacja AI.",
+    "aliases": []
+  },
+  {
+    "id": "laciaty-liquid-gif",
+    "title": "Łaciaty — nagranie ciekłej materii",
+    "kind": "gif",
+    "preview": "LaciatyZegar/docs/previews/laciaty-liquid.gif",
+    "docs": "LaciatyZegar/README.md",
+    "note": "Zapis rzeczywistego przebiegu kodu, nie animacja AI.",
+    "aliases": []
   }
 ];
